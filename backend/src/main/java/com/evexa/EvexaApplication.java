@@ -1,0 +1,13 @@
+package com.evexa;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class EvexaApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(EvexaApplication.class, args);
+	}
+
+}

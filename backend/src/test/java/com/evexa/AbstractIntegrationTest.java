@@ -1,13 +1,32 @@
 package com.evexa;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+
+import java.util.List;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 public abstract class AbstractIntegrationTest {
+
+    /** Children before parents, so foreign keys never block a delete. */
+    private static final List<String> TABLES_IN_DELETE_ORDER = List.of(
+            "ticket_categories", "events", "venue_seats", "venue_sections", "venues", "users");
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void resetDatabase() {
+        for (String table : TABLES_IN_DELETE_ORDER) {
+            jdbcTemplate.execute("DELETE FROM " + table);
+        }
+    }
 }

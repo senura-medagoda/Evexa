@@ -16,8 +16,11 @@ import com.evexa.model.Event;
 import com.evexa.model.TicketCategory;
 import com.evexa.model.Venue;
 import com.evexa.model.VenueSection;
+import com.evexa.model.enums.BookingStatus;
 import com.evexa.model.enums.EventStatus;
+import com.evexa.repository.BookingRepository;
 import com.evexa.repository.EventRepository;
+import com.evexa.repository.EventSeatRepository;
 import com.evexa.repository.TicketCategoryRepository;
 import com.evexa.repository.UserRepository;
 import com.evexa.repository.VenueRepository;
@@ -45,10 +48,16 @@ public class EventService {
 
     private static final Set<String> SORTABLE = Set.of("startTime", "title", "createdAt");
 
+    // Day 3: bookings in these states block unpublishing and cancelling.
+    private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
+            List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+
     private final EventRepository eventRepository;
     private final VenueRepository venueRepository;
     private final VenueSectionRepository sectionRepository;
     private final TicketCategoryRepository categoryRepository;
+    private final EventSeatRepository eventSeatRepository;   // Day 3
+    private final BookingRepository bookingRepository;       // Day 3
     private final UserRepository userRepository;
     private final EventMapper eventMapper;
     private final TicketCategoryMapper categoryMapper;
@@ -116,13 +125,16 @@ public class EventService {
     public EventDetailResponse publish(Long organizerId, Long eventId) {
         Event event = findOwned(eventId, organizerId);
         requireStatus(event, EventStatus.DRAFT, "Only draft events can be published.");
-        if (!event.getStartTime().isAfter(Instant.now(clock))) {
+        Instant now = Instant.now(clock);
+        if (!event.getStartTime().isAfter(now)) {
             throw new BusinessRuleException("The event start time must be in the future.");
         }
         if (categoryRepository.countByEventId(eventId) == 0) {
             throw new BusinessRuleException("Add at least one ticket category before publishing.");
         }
         event.setStatus(EventStatus.PUBLISHED);
+        // Day 3: create one sellable seat per chair of every priced section, in a single SQL statement.
+        eventSeatRepository.generateForEvent(eventId, now);
         return toDetail(event);
     }
 
@@ -130,6 +142,11 @@ public class EventService {
     public EventDetailResponse unpublish(Long organizerId, Long eventId) {
         Event event = findOwned(eventId, organizerId);
         requireStatus(event, EventStatus.PUBLISHED, "Only published events can be unpublished.");
+        // Day 3: once anyone has booked, seats are part of someone's history and must stay.
+        if (bookingRepository.existsByEventId(eventId)) {
+            throw new BusinessRuleException("This event already has bookings and cannot be unpublished.");
+        }
+        eventSeatRepository.deleteAllForEvent(eventId);
         event.setStatus(EventStatus.DRAFT);
         return toDetail(event);
     }
@@ -139,6 +156,11 @@ public class EventService {
         Event event = findOwned(eventId, organizerId);
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new BusinessRuleException("The event is already cancelled.");
+        }
+        // Day 3: customers may have paid. Automatic refunds arrive with the cancellation feature.
+        if (bookingRepository.existsByEventIdAndStatusIn(eventId, ACTIVE_BOOKING_STATUSES)) {
+            throw new BusinessRuleException(
+                    "This event has unpaid or confirmed bookings and cannot be cancelled until they are settled.");
         }
         event.setStatus(EventStatus.CANCELLED);
         return toDetail(event);

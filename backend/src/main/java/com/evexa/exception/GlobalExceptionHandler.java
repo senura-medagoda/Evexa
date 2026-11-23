@@ -1,6 +1,7 @@
 package com.evexa.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DuplicateResourceException.class)
     ProblemDetail handleDuplicate(DuplicateResourceException ex) {
         return problem(HttpStatus.CONFLICT, "Resource already exists", ex.getMessage());
+    }
+
+    @ExceptionHandler(SeatUnavailableException.class)
+    ProblemDetail handleSeatUnavailable(SeatUnavailableException ex) {
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, "Seats unavailable", ex.getMessage());
+        problem.setProperty("unavailableSeatIds", ex.getSeatIds());
+        return problem;
+    }
+
+    @ExceptionHandler(PaymentFailedException.class)
+    ProblemDetail handlePaymentFailed(PaymentFailedException ex) {
+        return problem(HttpStatus.PAYMENT_REQUIRED, "Payment failed", ex.getMessage());
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    ProblemDetail handleConcurrencyFailure(ConcurrencyFailureException ex) {
+        log.warn("Concurrency conflict", ex);
+        return problem(HttpStatus.CONFLICT, "Conflict",
+                "The request conflicted with another request. Please try again.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

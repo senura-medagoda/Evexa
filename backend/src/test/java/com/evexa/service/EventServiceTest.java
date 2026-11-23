@@ -7,9 +7,12 @@ import com.evexa.mapper.EventMapper;
 import com.evexa.mapper.TicketCategoryMapper;
 import com.evexa.model.Event;
 import com.evexa.model.Venue;
+import com.evexa.model.enums.BookingStatus;
 import com.evexa.model.enums.EventCategory;
 import com.evexa.model.enums.EventStatus;
+import com.evexa.repository.BookingRepository;
 import com.evexa.repository.EventRepository;
+import com.evexa.repository.EventSeatRepository;
 import com.evexa.repository.TicketCategoryRepository;
 import com.evexa.repository.UserRepository;
 import com.evexa.repository.VenueRepository;
@@ -27,9 +30,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,6 +57,10 @@ class EventServiceTest {
     @Mock
     private TicketCategoryRepository categoryRepository;
     @Mock
+    private EventSeatRepository eventSeatRepository;
+    @Mock
+    private BookingRepository bookingRepository;
+    @Mock
     private UserRepository userRepository;
     @Mock
     private EventMapper eventMapper;
@@ -61,7 +73,8 @@ class EventServiceTest {
     void setUp() {
         Clock frozenClock = Clock.fixed(NOW, ZoneOffset.UTC);
         eventService = new EventService(eventRepository, venueRepository, sectionRepository,
-                categoryRepository, userRepository, eventMapper, categoryMapper, frozenClock);
+                categoryRepository, eventSeatRepository, bookingRepository, userRepository,
+                eventMapper, categoryMapper, frozenClock);
     }
 
     private static Event event(EventStatus status, Instant start) {
@@ -83,6 +96,8 @@ class EventServiceTest {
         when(eventRepository.findByIdAndOrganizerId(EVENT_ID, ORGANIZER_ID)).thenReturn(Optional.of(event));
     }
 
+    // ---------- publish ----------
+
     @Test
     @DisplayName("publishing an event without ticket categories is rejected")
     void publish_withoutCategories_isRejected() {
@@ -103,6 +118,21 @@ class EventServiceTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("future");
     }
+
+    @Test
+    @DisplayName("publishing marks the event published and generates its seats")
+    void publish_generatesEventSeats() {
+        Event event = event(EventStatus.DRAFT, NOW.plus(Duration.ofDays(10)));
+        givenOwnedEvent(event);
+        when(categoryRepository.countByEventId(EVENT_ID)).thenReturn(2L);
+
+        eventService.publish(ORGANIZER_ID, EVENT_ID);
+
+        assertThat(event.getStatus()).isEqualTo(EventStatus.PUBLISHED);
+        verify(eventSeatRepository).generateForEvent(EVENT_ID, NOW);
+    }
+
+    // ---------- update / create ----------
 
     @Test
     @DisplayName("an already published event cannot be edited")
@@ -128,6 +158,8 @@ class EventServiceTest {
                 .hasMessageContaining("end time");
     }
 
+    // ---------- cancel ----------
+
     @Test
     @DisplayName("a cancelled event cannot be cancelled again")
     void cancel_alreadyCancelled_isRejected() {
@@ -139,6 +171,22 @@ class EventServiceTest {
     }
 
     @Test
+    @DisplayName("an event with unpaid or confirmed bookings cannot be cancelled")
+    void cancel_withActiveBookings_isRejected() {
+        Event event = event(EventStatus.PUBLISHED, NOW.plus(Duration.ofDays(10)));
+        givenOwnedEvent(event);
+        when(bookingRepository.existsByEventIdAndStatusIn(EVENT_ID,
+                List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED))).thenReturn(true);
+
+        assertThatThrownBy(() -> eventService.cancel(ORGANIZER_ID, EVENT_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("bookings");
+        assertThat(event.getStatus()).isEqualTo(EventStatus.PUBLISHED);
+    }
+
+    // ---------- unpublish ----------
+
+    @Test
     @DisplayName("only published events can be unpublished")
     void unpublish_draftEvent_isRejected() {
         givenOwnedEvent(event(EventStatus.DRAFT, NOW.plus(Duration.ofDays(10))));
@@ -146,6 +194,33 @@ class EventServiceTest {
         assertThatThrownBy(() -> eventService.unpublish(ORGANIZER_ID, EVENT_ID))
                 .isInstanceOf(BusinessRuleException.class);
     }
+
+    @Test
+    @DisplayName("an event that already has bookings cannot be unpublished and keeps its seats")
+    void unpublish_withBookings_isRejected() {
+        givenOwnedEvent(event(EventStatus.PUBLISHED, NOW.plus(Duration.ofDays(10))));
+        when(bookingRepository.existsByEventId(EVENT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> eventService.unpublish(ORGANIZER_ID, EVENT_ID))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("bookings");
+        verify(eventSeatRepository, never()).deleteAllForEvent(anyLong());
+    }
+
+    @Test
+    @DisplayName("unpublishing an event without bookings deletes its seats and returns it to draft")
+    void unpublish_withoutBookings_deletesSeats() {
+        Event event = event(EventStatus.PUBLISHED, NOW.plus(Duration.ofDays(10)));
+        givenOwnedEvent(event);
+        when(bookingRepository.existsByEventId(EVENT_ID)).thenReturn(false);
+
+        eventService.unpublish(ORGANIZER_ID, EVENT_ID);
+
+        assertThat(event.getStatus()).isEqualTo(EventStatus.DRAFT);
+        verify(eventSeatRepository).deleteAllForEvent(EVENT_ID);
+    }
+
+    // ---------- categories ----------
 
     @Test
     @DisplayName("a category cannot use a section from another venue")

@@ -16,15 +16,16 @@ import java.util.List;
 @Import(TestcontainersConfiguration.class)
 public abstract class AbstractIntegrationTest {
 
-    /** Children before parents, so foreign keys never block a delete. */
+    /** Children before parents, so foreign keys never block a delete. Add new tables here. */
     private static final List<String> TABLES_IN_DELETE_ORDER = List.of(
+            "payments", "booking_items", "event_seats", "bookings",
             "ticket_categories", "events", "venue_seats", "venue_sections", "venues", "users");
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
-    void resetDatabase() {
+    protected void resetDatabase() {
         for (String table : TABLES_IN_DELETE_ORDER) {
             jdbcTemplate.execute("DELETE FROM " + table);
         }

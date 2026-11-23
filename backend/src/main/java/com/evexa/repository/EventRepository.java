@@ -31,4 +31,5 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
     Page<Event> findByOrganizerIdAndStatus(Long organizerId, EventStatus status, Pageable pageable);
 
     boolean existsByVenueId(Long venueId);
+    boolean existsByIdAndStatus(Long id, EventStatus status);
 }

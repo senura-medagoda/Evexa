@@ -66,6 +66,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail handleConflict(ConflictException ex) {
+        return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
     @ExceptionHandler(PaymentFailedException.class)
     ProblemDetail handlePaymentFailed(PaymentFailedException ex) {
         return problem(HttpStatus.PAYMENT_REQUIRED, "Payment failed", ex.getMessage());

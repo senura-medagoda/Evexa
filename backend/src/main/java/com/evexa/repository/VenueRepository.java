@@ -17,4 +17,5 @@ public interface VenueRepository extends JpaRepository<Venue, Long> {
     boolean existsByOrganizerIdAndName(Long organizerId, String name);
 
     boolean existsByOrganizerIdAndNameAndIdNot(Long organizerId, String name, Long id);
+    boolean existsByOrganizerId(Long organizerId);
 }

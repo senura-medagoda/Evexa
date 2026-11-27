@@ -32,4 +32,8 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
 
     boolean existsByVenueId(Long venueId);
     boolean existsByIdAndStatus(Long id, EventStatus status);
+
+    boolean existsByOrganizerId(Long organizerId);
+
+    boolean existsByOrganizerIdAndStatus(Long organizerId, EventStatus status);
 }

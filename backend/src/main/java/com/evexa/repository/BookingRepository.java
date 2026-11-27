@@ -46,4 +46,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Long> findIdsExpiredBefore(@Param("status") BookingStatus status,
                                     @Param("now") Instant now,
                                     Pageable pageable);
+    boolean existsByCustomerId(Long customerId);
+
+    boolean existsByCustomerIdAndStatusIn(Long customerId, Collection<BookingStatus> statuses);
+
+    @Query("select b.id from Booking b where b.event.id = :eventId and b.status in :statuses order by b.id")
+    List<Long> findIdsByEventIdAndStatusIn(@Param("eventId") Long eventId,
+                                           @Param("statuses") Collection<BookingStatus> statuses);
 }

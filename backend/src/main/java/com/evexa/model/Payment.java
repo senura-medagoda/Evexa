@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
 @Table(name = "payments")
@@ -27,6 +28,10 @@ public class Payment extends BaseEntity {
     @Column(name = "booking_id", nullable = false, updatable = false)
     private Long bookingId;
 
+    /** Our id for this attempt; sent to PayHere as order_id and echoed back in the webhook. */
+    @Column(name = "order_id", nullable = false, updatable = false, length = 40)
+    private String orderId;
+
     @Column(name = "amount", nullable = false, updatable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
@@ -37,12 +42,19 @@ public class Payment extends BaseEntity {
     @Column(name = "status", nullable = false, length = 20)
     private PaymentStatus status;
 
+    /** PayHere's own payment_id, needed later to refund. */
     @Column(name = "gateway_reference", length = 100)
     private String gatewayReference;
 
     @Column(name = "failure_reason", length = 255)
     private String failureReason;
 
-    @Column(name = "idempotency_key", nullable = false, updatable = false, length = 64)
-    private String idempotencyKey;
+    @Column(name = "refund_reference", length = 100)
+    private String refundReference;
+
+    @Column(name = "refund_attempts", nullable = false)
+    private int refundAttempts;
+
+    @Column(name = "refunded_at")
+    private Instant refundedAt;
 }

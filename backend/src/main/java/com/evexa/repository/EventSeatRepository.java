@@ -65,4 +65,22 @@ public interface EventSeatRepository extends JpaRepository<EventSeat, Long> {
     @Modifying
     @Query("delete from EventSeat s where s.eventId = :eventId")
     int deleteAllForEvent(@Param("eventId") Long eventId);
+
+    /** Gives a customer more time on the PayHere page: only HELD seats of this booking, only ever later. */
+    @Modifying
+    @Query(value = """
+            UPDATE event_seats
+            SET held_until = :until, version = version + 1, updated_at = :now
+            WHERE booking_id = :bookingId AND status = 'HELD' AND held_until < :until
+            """, nativeQuery = true)
+    int extendHold(@Param("bookingId") Long bookingId, @Param("until") Instant until, @Param("now") Instant now);
+
+    /** A cancelled paid booking gives its SOLD seats back. */
+    @Modifying
+    @Query(value = """
+            UPDATE event_seats
+            SET status = 'AVAILABLE', held_until = NULL, booking_id = NULL, version = version + 1, updated_at = :now
+            WHERE booking_id = :bookingId AND status = 'SOLD'
+            """, nativeQuery = true)
+    int releaseSoldSeats(@Param("bookingId") Long bookingId, @Param("now") Instant now);
 }

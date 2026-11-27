@@ -13,14 +13,12 @@ import java.util.List;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
-public abstract class AbstractIntegrationTest {
+@Import({TestcontainersConfiguration.class, TestGatewayConfiguration.class})public abstract class AbstractIntegrationTest {
 
     /** Children before parents, so foreign keys never block a delete. Add new tables here. */
     private static final List<String> TABLES_IN_DELETE_ORDER = List.of(
-            "payments", "booking_items", "event_seats", "bookings",
+            "tickets", "payments", "booking_items", "event_seats", "bookings",
             "ticket_categories", "events", "venue_seats", "venue_sections", "venues", "users");
-
     @Autowired
     private JdbcTemplate jdbcTemplate;
 

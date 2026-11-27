@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Evexa dev: back from PayHere</title>
+    <style>body{font-family:sans-serif;max-width:640px;margin:2rem auto}pre{background:#f4f4f4;padding:.6rem;white-space:pre-wrap}</style>
+</head>
+<body>
+<h1>Back from PayHere</h1>
+<p>This page is not proof of payment. Only PayHere's server notification confirms the booking, so we poll the booking's real status.</p>
+<pre id="out">Checking...</pre>
+<script>
+    let token = null, booking = null;
+    try { token = localStorage.getItem('evexaToken'); booking = localStorage.getItem('evexaBooking'); } catch (e) {}
+    const out = document.getElementById('out');
+    let tries = 0;
+    async function poll() {
+        if (!token || !booking) { out.textContent = 'No booking remembered. Open pay.html first.'; return; }
+        const response = await fetch('/api/v1/bookings/' + booking, {headers: {'Authorization': 'Bearer ' + token}});
+        const data = await response.json();
+        out.textContent = 'Booking status: ' + data.status + '\n\n' + JSON.stringify(data, null, 2);
+        if (data.status === 'PENDING' && ++tries < 20) { setTimeout(poll, 3000); }
+    }
+    poll();
+</script>
+</body>
+</html>

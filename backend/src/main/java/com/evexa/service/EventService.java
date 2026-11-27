@@ -16,7 +16,6 @@ import com.evexa.model.Event;
 import com.evexa.model.TicketCategory;
 import com.evexa.model.Venue;
 import com.evexa.model.VenueSection;
-import com.evexa.model.enums.BookingStatus;
 import com.evexa.model.enums.EventStatus;
 import com.evexa.repository.BookingRepository;
 import com.evexa.repository.EventRepository;
@@ -48,19 +47,17 @@ public class EventService {
 
     private static final Set<String> SORTABLE = Set.of("startTime", "title", "createdAt");
 
-    // Day 3: bookings in these states block unpublishing and cancelling.
-    private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
-            List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
     private final EventRepository eventRepository;
     private final VenueRepository venueRepository;
     private final VenueSectionRepository sectionRepository;
     private final TicketCategoryRepository categoryRepository;
-    private final EventSeatRepository eventSeatRepository;   // Day 3
-    private final BookingRepository bookingRepository;       // Day 3
+    private final EventSeatRepository eventSeatRepository;
+    private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final EventMapper eventMapper;
     private final TicketCategoryMapper categoryMapper;
+    private final BookingCancellationService cancellationService;   // Added om 25th nov
     private final Clock clock;
 
     // ---------- events ----------
@@ -157,11 +154,8 @@ public class EventService {
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new BusinessRuleException("The event is already cancelled.");
         }
-        // Day 3: customers may have paid. Automatic refunds arrive with the cancellation feature.
-        if (bookingRepository.existsByEventIdAndStatusIn(eventId, ACTIVE_BOOKING_STATUSES)) {
-            throw new BusinessRuleException(
-                    "This event has unpaid or confirmed bookings and cannot be cancelled until they are settled.");
-        }
+        // Day 4: unpaid holds are released and paid bookings are cancelled and refunded, all or nothing.
+        cancellationService.cancelAllForEvent(eventId);
         event.setStatus(EventStatus.CANCELLED);
         return toDetail(event);
     }

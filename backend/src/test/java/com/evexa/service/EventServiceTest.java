@@ -66,6 +66,8 @@ class EventServiceTest {
     private EventMapper eventMapper;
     @Mock
     private TicketCategoryMapper categoryMapper;
+    @Mock
+    private BookingCancellationService cancellationService;
 
     private EventService eventService;
 
@@ -74,7 +76,7 @@ class EventServiceTest {
         Clock frozenClock = Clock.fixed(NOW, ZoneOffset.UTC);
         eventService = new EventService(eventRepository, venueRepository, sectionRepository,
                 categoryRepository, eventSeatRepository, bookingRepository, userRepository,
-                eventMapper, categoryMapper, frozenClock);
+                eventMapper, categoryMapper, cancellationService, frozenClock);
     }
 
     private static Event event(EventStatus status, Instant start) {
@@ -171,17 +173,15 @@ class EventServiceTest {
     }
 
     @Test
-    @DisplayName("an event with unpaid or confirmed bookings cannot be cancelled")
-    void cancel_withActiveBookings_isRejected() {
+    @DisplayName("cancelling a published event refunds every booking through the cancellation service")
+    void cancel_cancelsBookingsAndEvent() {
         Event event = event(EventStatus.PUBLISHED, NOW.plus(Duration.ofDays(10)));
         givenOwnedEvent(event);
-        when(bookingRepository.existsByEventIdAndStatusIn(EVENT_ID,
-                List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED))).thenReturn(true);
 
-        assertThatThrownBy(() -> eventService.cancel(ORGANIZER_ID, EVENT_ID))
-                .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("bookings");
-        assertThat(event.getStatus()).isEqualTo(EventStatus.PUBLISHED);
+        eventService.cancel(ORGANIZER_ID, EVENT_ID);
+
+        verify(cancellationService).cancelAllForEvent(EVENT_ID);
+        assertThat(event.getStatus()).isEqualTo(EventStatus.CANCELLED);
     }
 
     // ---------- unpublish ----------

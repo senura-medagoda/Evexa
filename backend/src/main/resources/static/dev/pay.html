@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Evexa dev: pay with PayHere</title>
+    <style>body{font-family:sans-serif;max-width:640px;margin:2rem auto}label{display:block;margin:.6rem 0}input{width:100%;padding:.4rem}pre{background:#f4f4f4;padding:.6rem;white-space:pre-wrap}</style>
+</head>
+<body>
+<h1>Pay for a booking (developer page)</h1>
+<p>Log in via the API, paste the access token, and give the booking id (a PENDING booking of that customer).</p>
+<label>Access token <input id="token"></label>
+<label>Booking id <input id="booking"></label>
+<label>Phone <input id="phone" value="0771234567"></label>
+<label>Address <input id="address" value="1 Galle Road"></label>
+<label>City <input id="city" value="Colombo"></label>
+<button id="go">Pay with PayHere</button>
+<pre id="out"></pre>
+<script>
+    document.getElementById('go').addEventListener('click', async () => {
+        const token = document.getElementById('token').value.trim();
+        const booking = document.getElementById('booking').value.trim();
+        const out = document.getElementById('out');
+        const response = await fetch('/api/v1/bookings/' + booking + '/checkout', {
+            method: 'POST',
+            headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('address').value,
+                city: document.getElementById('city').value
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) { out.textContent = JSON.stringify(data, null, 2); return; }
+        try { localStorage.setItem('evexaToken', token); localStorage.setItem('evexaBooking', booking); } catch (e) {}
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = data.actionUrl;
+        Object.entries(data.fields).forEach(([name, value]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden'; input.name = name; input.value = value;
+            form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+    });
+</script>
+</body>
+</html>

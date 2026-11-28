@@ -1,0 +1,23 @@
+name: evexa-ci
+
+services:
+  jenkins:
+    build: .
+    image: evexa-jenkins:lts
+    container_name: evexa-jenkins
+    # Root is needed so Jenkins may use the Docker socket on Docker Desktop. Local learning setup only.
+    user: root
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      # Lets Testcontainers (running inside this container) reach databases it starts on the host's Docker.
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - maven_cache:/root/.m2
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
+  maven_cache:

@@ -25,5 +25,35 @@ services:
       retries: 10
       start_period: 30s
 
+  backend:
+    profiles: ["app"]
+    build:
+      context: ./backend
+    image: evexa-backend:local
+    container_name: evexa-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Inside the Compose network the database host is the service name "mysql", not localhost.
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:-compose-dev-only-secret-change-me-0123456789abcdef}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4200}
+      EVEXA_BOOTSTRAP_ADMIN_ENABLED: "true"
+      EVEXA_BOOTSTRAP_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@evexa.local}
+      EVEXA_BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@12345}
+      EVEXA_BOOTSTRAP_ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-Evexa Admin}
+      EVEXA_PAYHERE_MERCHANT_ID: ${PAYHERE_MERCHANT_ID:-not-configured}
+      EVEXA_PAYHERE_MERCHANT_SECRET: ${PAYHERE_MERCHANT_SECRET:-not-configured}
+      EVEXA_PAYHERE_RETURN_URL: ${PAYHERE_RETURN_URL:-http://localhost:8080/dev/return.html}
+      EVEXA_PAYHERE_CANCEL_URL: ${PAYHERE_CANCEL_URL:-http://localhost:8080/dev/return.html}
+      EVEXA_PAYHERE_NOTIFY_URL: ${PAYHERE_NOTIFY_URL:-http://localhost:8080/api/v1/payments/payhere/notify}
+    ports:
+      - "8080:8080"
+
 volumes:
   mysql_data:

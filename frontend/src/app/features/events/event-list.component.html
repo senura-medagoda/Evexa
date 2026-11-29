@@ -1,0 +1,111 @@
+<h1 class="text-3xl font-bold">Upcoming events</h1>
+
+<form
+  [formGroup]="filters"
+  (ngSubmit)="search()"
+  class="mt-6 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-5"
+>
+  <input
+    type="search"
+    formControlName="q"
+    placeholder="Search by title"
+    aria-label="Search by title"
+    class="rounded-md border border-slate-300 px-3 py-2 lg:col-span-2"
+  />
+  <select
+    formControlName="category"
+    aria-label="Category"
+    class="rounded-md border border-slate-300 px-3 py-2"
+  >
+    <option value="">All categories</option>
+    @for (category of categories; track category) {
+      <option [value]="category">{{ category | titlecase }}</option>
+    }
+  </select>
+  <input
+    type="text"
+    formControlName="city"
+    placeholder="City"
+    aria-label="City"
+    class="rounded-md border border-slate-300 px-3 py-2"
+  />
+  <div class="flex gap-2">
+    <button
+      type="submit"
+      class="flex-1 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+    >
+      Search
+    </button>
+    <button
+      type="button"
+      (click)="reset()"
+      class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50"
+    >
+      Reset
+    </button>
+  </div>
+</form>
+
+@if (errorMessage(); as message) {
+  <p role="alert" class="mt-6 rounded-md bg-red-50 p-4 text-red-800">{{ message }}</p>
+}
+
+@if (loading()) {
+  <p class="mt-8 text-slate-500">Loading events…</p>
+}
+
+@if (result(); as page) {
+  @if (page.content.length === 0) {
+    <p class="mt-8 text-slate-600">No events match your search.</p>
+  } @else {
+    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      @for (event of page.content; track event.id) {
+        <a
+          [routerLink]="['/events', event.id]"
+          class="block overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:shadow-md"
+        >
+          @if (event.posterUrl) {
+            <img [src]="event.posterUrl" [alt]="event.title" class="h-40 w-full object-cover" />
+          } @else {
+            <div
+              class="flex h-40 items-center justify-center bg-indigo-600 text-5xl font-bold text-white"
+              aria-hidden="true"
+            >
+              {{ event.category.charAt(0) }}
+            </div>
+          }
+          <div class="p-4">
+            <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">{{
+                event.category | titlecase
+              }}</span>
+            <h2 class="mt-2 text-lg font-semibold">{{ event.title }}</h2>
+            <p class="mt-1 text-sm text-slate-600">{{ event.startTime | date: 'EEE, d MMM y, h:mm a' }}</p>
+            <p class="text-sm text-slate-600">{{ event.venueName }}, {{ event.city }}</p>
+          </div>
+        </a>
+      }
+    </div>
+
+    <nav class="mt-8 flex items-center justify-between" aria-label="Pagination">
+      <button
+        type="button"
+        (click)="goToPage(page.page - 1)"
+        [disabled]="!hasPrevious()"
+        class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50 disabled:opacity-40"
+      >
+        Previous
+      </button>
+      <span class="text-sm text-slate-600">
+        Page {{ page.page + 1 }} of {{ page.totalPages }} ({{ page.totalElements }} events)
+      </span>
+      <button
+        type="button"
+        (click)="goToPage(page.page + 1)"
+        [disabled]="!hasNext()"
+        class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50 disabled:opacity-40"
+      >
+        Next
+      </button>
+    </nav>
+  }
+}

@@ -1,0 +1,66 @@
+<a routerLink="/events" class="text-sm font-medium text-indigo-600 hover:underline">← All events</a>
+
+@if (loading()) {
+  <p class="mt-6 text-slate-500">Loading…</p>
+}
+
+@if (errorMessage(); as message) {
+  <p role="alert" class="mt-6 rounded-md bg-red-50 p-4 text-red-800">{{ message }}</p>
+}
+
+@if (event(); as e) {
+  <article class="mt-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">{{
+          e.category | titlecase
+        }}</span>
+      @if (e.status === 'CANCELLED') {
+        <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Cancelled</span>
+      }
+    </div>
+
+    <h1 class="mt-2 text-3xl font-bold">{{ e.title }}</h1>
+
+    <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+      <div>
+        <dt class="font-medium text-slate-500">When</dt>
+        <dd>
+          {{ e.startTime | date: 'EEE, d MMM y, h:mm a' }}<br />
+          until {{ e.endTime | date: 'h:mm a' }}
+        </dd>
+      </div>
+      <div>
+        <dt class="font-medium text-slate-500">Where</dt>
+        <dd>{{ e.venue.name }}<br />{{ e.venue.address }}, {{ e.venue.city }}</dd>
+      </div>
+      <div>
+        <dt class="font-medium text-slate-500">Organizer</dt>
+        <dd>{{ e.organizerName }}</dd>
+      </div>
+    </dl>
+
+    @if (e.description) {
+      <p class="mt-6 whitespace-pre-line text-slate-700">{{ e.description }}</p>
+    }
+
+    <h2 class="mt-8 text-xl font-semibold">Tickets</h2>
+    @if (e.categories.length === 0) {
+      <p class="mt-2 text-slate-600">Tickets are not on sale yet.</p>
+    } @else {
+      <ul class="mt-3 divide-y divide-slate-200 rounded-lg ring-1 ring-slate-200">
+        @for (c of e.categories; track c.id) {
+          <li class="flex items-center justify-between p-4">
+            <div>
+              <p class="font-medium">{{ c.name }}</p>
+              <p class="text-sm text-slate-500">{{ c.sectionName }} · {{ c.capacity }} seats</p>
+            </div>
+            <p class="font-semibold">{{ c.price | currency: 'LKR' : 'code' : '1.2-2' }}</p>
+          </li>
+        }
+      </ul>
+      <p class="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+        Seat selection and checkout are built in the next part.
+      </p>
+    }
+  </article>
+}

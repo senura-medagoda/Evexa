@@ -1,0 +1,52 @@
+<section class="mx-auto max-w-lg rounded-xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+  @switch (state()) {
+    @case ('checking') {
+      <h1 class="text-2xl font-bold">Confirming your payment…</h1>
+      <p class="mt-3 text-slate-600">
+        We are waiting for PayHere to confirm. This usually takes a few seconds. Please do not close this page.
+      </p>
+    }
+    @case ('confirmed') {
+      <h1 class="text-2xl font-bold text-emerald-700">Payment received</h1>
+      <p class="mt-3 text-slate-600">Your booking is confirmed and your tickets are ready.</p>
+      @if (bookingId !== null) {
+        <a [routerLink]="['/bookings', bookingId]"
+           class="mt-6 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+        >View my tickets</a>
+      }
+    }
+    @case ('failed') {
+      <h1 class="text-2xl font-bold text-red-700">Payment did not go through</h1>
+      <p class="mt-3 text-slate-600">
+        The booking is {{ booking()?.status?.toLowerCase() }}. No tickets were issued. You can pick your seats again.
+      </p>
+      <a routerLink="/events" class="mt-6 inline-block font-medium text-indigo-600 hover:underline">Back to events</a>
+    }
+    @case ('timeout') {
+      <h1 class="text-2xl font-bold">Still waiting for confirmation</h1>
+      <p class="mt-3 text-slate-600">
+        PayHere has not confirmed the payment yet. If you were charged, your tickets will appear under My bookings
+        shortly.
+      </p>
+      <div class="mt-6 flex justify-center gap-3">
+        <button type="button" (click)="checkAgain()"
+                class="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">Check again</button>
+        <a routerLink="/bookings" class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50">My bookings</a>
+      </div>
+    }
+    @case ('cancelled') {
+      <h1 class="text-2xl font-bold">Payment cancelled</h1>
+      <p class="mt-3 text-slate-600">You left PayHere without paying. Your seats stay held until the timer runs out.</p>
+      @if (bookingId !== null) {
+        <a [routerLink]="['/checkout', bookingId]"
+           class="mt-6 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+        >Try again</a>
+      }
+    }
+    @case ('unknown') {
+      <h1 class="text-2xl font-bold">Welcome back</h1>
+      <p class="mt-3 text-slate-600">We could not tell which booking you were paying for. Check My bookings.</p>
+      <a routerLink="/bookings" class="mt-6 inline-block font-medium text-indigo-600 hover:underline">My bookings</a>
+    }
+  }
+</section>

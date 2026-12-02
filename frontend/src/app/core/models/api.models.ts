@@ -5,6 +5,11 @@ export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'PENDING_APPROVAL' | 'DELETED';
 export type AccountType = 'CUSTOMER' | 'ORGANIZER';
 export type EventCategory = 'CONCERT' | 'MOVIE' | 'SPORTS' | 'CONFERENCE' | 'THEATRE' | 'OTHER';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
+export type SeatStatus = 'AVAILABLE' | 'HELD' | 'SOLD';
+export type TicketStatus = 'ACTIVE' | 'USED' | 'CANCELLED';
+
+export const BOOKING_STATUSES: readonly BookingStatus[] = ['PENDING', 'CONFIRMED', 'CANCELLED', 'EXPIRED'];
 
 export const EVENT_CATEGORIES: readonly EventCategory[] = [
   'CONCERT',
@@ -108,4 +113,84 @@ export interface ProblemDetail {
   status?: number;
   detail?: string;
   errors?: Record<string, string>;
+}
+
+export interface EventSeat {
+  id: number;
+  sectionName: string;
+  rowLabel: string;
+  seatNumber: number;
+  categoryName: string;
+  price: number;
+  status: SeatStatus;
+}
+
+export interface HoldSeatsRequest {
+  eventId: number;
+  seatIds: number[];
+}
+
+export interface BookingItem {
+  id: number;
+  eventSeatId: number;
+  sectionName: string;
+  rowLabel: string;
+  seatNumber: number;
+  categoryName: string;
+  price: number;
+}
+
+export interface Booking {
+  id: number;
+  eventId: number;
+  eventTitle: string;
+  status: BookingStatus;
+  totalAmount: number;
+  currency: string;
+  expiresAt: string | null;
+  confirmedAt: string | null;
+  items: BookingItem[];
+  createdAt: string;
+}
+
+export interface BookingSummary {
+  id: number;
+  eventId: number;
+  eventTitle: string;
+  status: BookingStatus;
+  totalAmount: number;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface CheckoutRequest {
+  phone: string;
+  address: string;
+  city: string;
+}
+
+/** Everything needed to POST the customer's browser to PayHere. */
+export interface CheckoutResponse {
+  actionUrl: string;
+  method: string;
+  orderId: string;
+  amount: string;
+  currency: string;
+  holdExpiresAt: string;
+  fields: Record<string, string>;
+}
+
+export interface Ticket {
+  id: number;
+  bookingId: number;
+  eventId: number;
+  eventTitle: string;
+  eventStartTime: string;
+  sectionName: string;
+  rowLabel: string;
+  seatNumber: number;
+  categoryName: string;
+  code: string;
+  status: TicketStatus;
+  usedAt: string | null;
 }

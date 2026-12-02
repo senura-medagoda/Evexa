@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AccountType } from '../../core/models/api.models';
 import { AuthService } from '../../core/services/auth.service';
 import { toApiError } from '../../core/util/api-error';
+import { REGISTER_PORTALS, RegisterPortalConfig } from './portals';
 
 @Component({
   selector: 'app-register',
@@ -15,6 +16,11 @@ export class RegisterComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Set by the route's `data: { accountType: ... }`; the account type is never chosen by the visitor. */
+  protected readonly portal: RegisterPortalConfig =
+    REGISTER_PORTALS[(this.route.snapshot.data['accountType'] as AccountType | undefined) ?? 'CUSTOMER'];
 
   protected readonly form = this.fb.group({
     fullName: ['', [Validators.required, Validators.maxLength(100)]],
@@ -28,7 +34,6 @@ export class RegisterComponent {
         Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/), // same rule as the server: a letter and a digit
       ],
     ],
-    accountType: ['CUSTOMER' as AccountType, [Validators.required]],
   });
 
   protected readonly submitting = signal(false);
@@ -44,10 +49,12 @@ export class RegisterComponent {
     this.errorMessage.set(null);
     this.fieldErrors.set({});
 
-    const request = this.form.getRawValue();
+    const request = { ...this.form.getRawValue(), accountType: this.portal.accountType };
     this.auth.register(request).subscribe({
       next: () => {
-        void this.router.navigate(['/login'], { queryParams: { registered: request.accountType } });
+        void this.router.navigate([this.portal.loginLink], {
+          queryParams: { registered: request.accountType },
+        });
       },
       error: (error: unknown) => {
         const info = toApiError(error);

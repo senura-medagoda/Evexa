@@ -11,6 +11,11 @@
       >
 
       @if (auth.user(); as user) {
+        @if (auth.hasRole('CUSTOMER')) {
+          <a routerLink="/bookings" routerLinkActive="font-semibold text-indigo-600" class="hover:text-indigo-600"
+          >My bookings</a
+          >
+        }
         <a routerLink="/profile" class="hover:text-indigo-600">{{ user.fullName }}</a>
         <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{{
             user.role
@@ -23,6 +28,7 @@
           Log out
         </button>
       } @else {
+        <a routerLink="/organizer/login" class="text-slate-500 hover:text-indigo-600">For organizers</a>
         <a routerLink="/login" class="hover:text-indigo-600">Log in</a>
         <a
           routerLink="/register"

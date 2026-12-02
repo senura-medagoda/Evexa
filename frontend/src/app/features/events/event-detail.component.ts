@@ -4,10 +4,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EventDetail } from '../../core/models/api.models';
 import { EventService } from '../../core/services/event.service';
 import { toApiError } from '../../core/util/api-error';
+import { SeatPickerComponent } from '../booking/seat-picker.component';
 
 @Component({
   selector: 'app-event-detail',
-  imports: [RouterLink, DatePipe, CurrencyPipe, TitleCasePipe],
+  imports: [RouterLink, DatePipe, CurrencyPipe, TitleCasePipe, SeatPickerComponent],
   templateUrl: './event-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

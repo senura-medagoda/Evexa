@@ -1,5 +1,6 @@
 <section class="mx-auto max-w-md rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-  <h1 class="text-2xl font-bold">Create your account</h1>
+  <h1 class="text-2xl font-bold">{{ portal.heading }}</h1>
+  <p class="mt-1 text-sm text-slate-600">{{ portal.intro }}</p>
 
   @if (errorMessage(); as message) {
     <p role="alert" class="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ message }}</p>
@@ -58,17 +59,6 @@
       }
     </div>
 
-    <fieldset>
-      <legend class="block text-sm font-medium">I want to</legend>
-      <label class="mt-2 flex items-center gap-2 text-sm">
-        <input type="radio" formControlName="accountType" value="CUSTOMER" /> Buy tickets
-      </label>
-      <label class="mt-1 flex items-center gap-2 text-sm">
-        <input type="radio" formControlName="accountType" value="ORGANIZER" /> Organize events
-        <span class="text-xs text-slate-500">(needs administrator approval)</span>
-      </label>
-    </fieldset>
-
     <button
       type="submit"
       [disabled]="submitting()"
@@ -80,6 +70,8 @@
 
   <p class="mt-6 text-sm text-slate-600">
     Already have an account?
-    <a routerLink="/login" class="font-medium text-indigo-600 hover:underline">Log in</a>
+    <a [routerLink]="portal.loginLink" class="font-medium text-indigo-600 hover:underline">{{
+        portal.loginText
+      }}</a>
   </p>
 </section>

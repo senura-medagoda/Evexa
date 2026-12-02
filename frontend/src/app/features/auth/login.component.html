@@ -1,5 +1,6 @@
 <section class="mx-auto max-w-md rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-  <h1 class="text-2xl font-bold">Log in</h1>
+  <h1 class="text-2xl font-bold">{{ portal.heading }}</h1>
+  <p class="mt-1 text-sm text-slate-600">{{ portal.intro }}</p>
 
   @if (notice(); as message) {
     <p class="mt-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{{ message }}</p>
@@ -46,8 +47,12 @@
     </button>
   </form>
 
-  <p class="mt-6 text-sm text-slate-600">
-    New here?
-    <a routerLink="/register" class="font-medium text-indigo-600 hover:underline">Create an account</a>
-  </p>
+  @if (portal.registerLink; as registerLink) {
+    <p class="mt-6 text-sm text-slate-600">
+      New here?
+      <a [routerLink]="registerLink" class="font-medium text-indigo-600 hover:underline">{{
+          portal.registerText
+        }}</a>
+    </p>
+  }
 </section>

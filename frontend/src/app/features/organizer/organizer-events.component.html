@@ -1,0 +1,73 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-3xl font-bold">My events</h1>
+  <div class="flex gap-2">
+    <a routerLink="/organizer/venues" class="btn-secondary">My venues</a>
+    <a routerLink="/organizer/events/new" class="btn-primary">New event</a>
+  </div>
+</div>
+
+<form [formGroup]="filter" class="mt-6 flex items-center gap-3">
+  <label for="status" class="label">Status</label>
+  <select id="status" formControlName="status" (change)="apply()" class="rounded-md border border-slate-300 px-3 py-2">
+    <option value="">All</option>
+    @for (status of statuses; track status) {
+      <option [value]="status">{{ status }}</option>
+    }
+  </select>
+</form>
+
+@if (errorMessage(); as message) {
+  <p role="alert" class="alert-error mt-4">{{ message }}</p>
+}
+@if (notice(); as message) {
+  <p class="alert-ok mt-4">{{ message }}</p>
+}
+@if (loading()) {
+  <p class="mt-6 text-slate-500">Loading…</p>
+}
+
+@if (result(); as page) {
+  @if (page.content.length === 0) {
+    <p class="mt-8 text-slate-600">
+      You have no events yet. Create a venue first, then <a routerLink="/organizer/events/new" class="font-medium text-indigo-600 hover:underline">create an event</a>.
+    </p>
+  } @else {
+    <ul class="mt-6 divide-y divide-slate-200 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      @for (e of page.content; track e.id) {
+        <li class="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p class="font-medium">{{ e.title }}</p>
+            <p class="text-sm text-slate-500">{{ e.startTime | date: 'EEE, d MMM y, h:mm a' }} · {{ e.venueName }}, {{ e.city }}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <app-status-badge [status]="e.status" />
+            @if (confirmCancelId() === e.id) {
+              <span class="text-sm text-red-700">Cancel this event?</span>
+              <button type="button" class="btn-danger btn-sm" [disabled]="busyId() === e.id" (click)="cancel(e.id)">Yes, cancel</button>
+              <button type="button" class="btn-secondary btn-sm" (click)="keep()">No</button>
+            } @else {
+              @if (e.status !== 'CANCELLED') {
+                <a [routerLink]="['/organizer/events', e.id, 'edit']" class="btn-secondary btn-sm">Edit</a>
+              }
+              @if (e.status === 'DRAFT') {
+                <button type="button" class="btn-primary btn-sm" [disabled]="busyId() === e.id" (click)="publish(e.id)">Publish</button>
+              }
+              @if (e.status === 'PUBLISHED') {
+                <button type="button" class="btn-secondary btn-sm" [disabled]="busyId() === e.id" (click)="unpublish(e.id)">Unpublish</button>
+              }
+              @if (e.status !== 'CANCELLED') {
+                <button type="button" class="btn-secondary btn-sm text-red-700" (click)="askCancel(e.id)">Cancel</button>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    <nav class="mt-6 flex items-center justify-between" aria-label="Pagination">
+      <button type="button" class="btn-secondary" (click)="goToPage(page.page - 1)" [disabled]="!hasPrevious()">Previous</button>
+      <span class="text-sm text-slate-600">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+      <button type="button" class="btn-secondary" (click)="goToPage(page.page + 1)" [disabled]="!hasNext()">Next</button>
+    </nav>
+  }
+}

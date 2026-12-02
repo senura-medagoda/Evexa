@@ -1,0 +1,70 @@
+<a routerLink="/organizer/venues" class="text-sm font-medium text-indigo-600 hover:underline">← My venues</a>
+
+@if (loading()) { <p class="mt-6 text-slate-500">Loading…</p> }
+@if (errorMessage(); as message) { <p role="alert" class="alert-error mt-4">{{ message }}</p> }
+@if (notice(); as message) { <p class="alert-ok mt-4">{{ message }}</p> }
+
+@if (venue(); as v) {
+  <h1 class="mt-2 text-3xl font-bold">{{ v.name }}</h1>
+  <p class="text-slate-600">{{ v.address }}, {{ v.city }} · total capacity {{ v.capacity }} seats</p>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <section class="card">
+      <h2 class="text-lg font-semibold">Sections</h2>
+      <p class="mt-1 text-sm text-slate-600">A section is a block of seats, for example "Floor" or "Balcony".</p>
+      @if (v.sections.length === 0) {
+        <p class="alert-warn mt-3">No sections yet. Add at least one before creating events here.</p>
+      } @else {
+        <ul class="mt-3 divide-y divide-slate-100 text-sm">
+          @for (s of v.sections; track s.id) {
+            <li class="flex justify-between py-2">
+              <span class="font-medium">{{ s.name }}</span>
+              <span class="text-slate-600">{{ s.rowCount }} rows × {{ s.seatsPerRow }} seats = {{ s.seatCount }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      <form [formGroup]="sectionForm" (ngSubmit)="addSection()" class="mt-5 space-y-3 border-t border-slate-100 pt-4" novalidate>
+        <h3 class="font-medium">Add a section</h3>
+        <div>
+          <label for="sname" class="label">Name</label>
+          <input id="sname" type="text" formControlName="name" class="field" />
+          @if (sectionForm.controls.name.touched && sectionForm.controls.name.invalid) { <p class="err">Enter a section name.</p> }
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rows" class="label">Rows (1 to 26)</label>
+            <input id="rows" type="number" formControlName="rows" class="field" />
+            @if (sectionForm.controls.rows.invalid) { <p class="err">1 to 26 rows.</p> }
+          </div>
+          <div>
+            <label for="spr" class="label">Seats per row (1 to 50)</label>
+            <input id="spr" type="number" formControlName="seatsPerRow" class="field" />
+            @if (sectionForm.controls.seatsPerRow.invalid) { <p class="err">1 to 50 seats.</p> }
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="saving()">Add section</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 class="text-lg font-semibold">Venue details</h2>
+      <form [formGroup]="venueForm" (ngSubmit)="saveVenue()" class="mt-4 space-y-4" novalidate>
+        <div>
+          <label for="vname" class="label">Name</label>
+          <input id="vname" type="text" formControlName="name" class="field" />
+        </div>
+        <div>
+          <label for="vaddress" class="label">Address</label>
+          <input id="vaddress" type="text" formControlName="address" class="field" />
+        </div>
+        <div>
+          <label for="vcity" class="label">City</label>
+          <input id="vcity" type="text" formControlName="city" class="field" />
+        </div>
+        <button type="submit" class="btn-secondary" [disabled]="saving() || venueForm.invalid">Save details</button>
+      </form>
+    </section>
+  </div>
+}

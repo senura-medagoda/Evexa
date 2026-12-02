@@ -1,0 +1,88 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-3xl font-bold">Users</h1>
+  <div class="flex gap-2">
+    <button type="button" class="btn-secondary" (click)="showPending()">Pending approval</button>
+    <a routerLink="/admin/users/new" class="btn-primary">New user</a>
+  </div>
+</div>
+
+<form [formGroup]="filters" (ngSubmit)="search()" class="card mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+  <input type="search" formControlName="q" placeholder="Name or email" aria-label="Search" class="rounded-md border border-slate-300 px-3 py-2 lg:col-span-2" />
+  <select formControlName="status" aria-label="Status" class="rounded-md border border-slate-300 px-3 py-2">
+    <option value="">Any status</option>
+    @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+  </select>
+  <select formControlName="role" aria-label="Role" class="rounded-md border border-slate-300 px-3 py-2">
+    <option value="">Any role</option>
+    @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
+  </select>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary flex-1">Search</button>
+    <button type="button" class="btn-secondary" (click)="reset()">Reset</button>
+  </div>
+</form>
+
+@if (errorMessage(); as message) { <p role="alert" class="alert-error mt-4">{{ message }}</p> }
+@if (notice(); as message) { <p class="alert-ok mt-4">{{ message }}</p> }
+@if (loading()) { <p class="mt-6 text-slate-500">Loading…</p> }
+
+@if (result(); as page) {
+  @if (page.content.length === 0) {
+    <p class="mt-8 text-slate-600">No users match your search.</p>
+  } @else {
+    <div class="mt-6 overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      <table class="min-w-full text-left text-sm">
+        <thead class="border-b border-slate-200 text-slate-500">
+        <tr>
+          <th class="px-4 py-3 font-medium">Name</th>
+          <th class="px-4 py-3 font-medium">Email</th>
+          <th class="px-4 py-3 font-medium">Role</th>
+          <th class="px-4 py-3 font-medium">Status</th>
+          <th class="px-4 py-3 font-medium">Joined</th>
+          <th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (u of page.content; track u.id) {
+            <tr>
+              <td class="px-4 py-3 font-medium">{{ u.fullName }}</td>
+              <td class="px-4 py-3">{{ u.email }}</td>
+              <td class="px-4 py-3">{{ u.role }}</td>
+              <td class="px-4 py-3"><app-status-badge [status]="u.status" /></td>
+              <td class="px-4 py-3">{{ u.createdAt | date: 'd MMM y' }}</td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                  @if (confirmDeleteId() === u.id) {
+                    <span class="text-red-700">Delete?</span>
+                    <button type="button" class="btn-danger btn-sm" [disabled]="busyId() === u.id" (click)="remove(u)">Yes</button>
+                    <button type="button" class="btn-secondary btn-sm" (click)="keep()">No</button>
+                  } @else {
+                    @if (u.status === 'PENDING_APPROVAL') {
+                      <button type="button" class="btn-primary btn-sm" [disabled]="busyId() === u.id" (click)="approve(u)">Approve</button>
+                    }
+                    @if (u.status === 'ACTIVE' && u.id !== auth.user()?.id) {
+                      <button type="button" class="btn-secondary btn-sm" [disabled]="busyId() === u.id" (click)="block(u)">Block</button>
+                    }
+                    @if (u.status === 'BLOCKED') {
+                      <button type="button" class="btn-secondary btn-sm" [disabled]="busyId() === u.id" (click)="approve(u)">Unblock</button>
+                    }
+                    <a [routerLink]="['/admin/users', u.id, 'edit']" class="btn-secondary btn-sm">Edit</a>
+                    @if (u.id !== auth.user()?.id) {
+                      <button type="button" class="btn-secondary btn-sm text-red-700" (click)="askDelete(u.id)">Delete</button>
+                    }
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="mt-6 flex items-center justify-between" aria-label="Pagination">
+      <button type="button" class="btn-secondary" (click)="goToPage(page.page - 1)" [disabled]="!hasPrevious()">Previous</button>
+      <span class="text-sm text-slate-600">Page {{ page.page + 1 }} of {{ page.totalPages }} ({{ page.totalElements }} users)</span>
+      <button type="button" class="btn-secondary" (click)="goToPage(page.page + 1)" [disabled]="!hasNext()">Next</button>
+    </nav>
+  }
+}

@@ -58,9 +58,9 @@
           </li>
         }
       </ul>
-      <p class="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-        Seat selection and checkout are built in the next part.
-      </p>
+    }
+    @if (e.status !== 'CANCELLED') {
+      <app-seat-picker [eventId]="e.id" />
     }
   </article>
 }

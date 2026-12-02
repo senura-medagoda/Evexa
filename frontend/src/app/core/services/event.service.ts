@@ -1,7 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { EventDetail, EventSearchParams, EventSummary, PageResponse } from '../models/api.models';
+import {
+  EventDetail,
+  EventSearchParams,
+  EventSeat,
+  EventSummary,
+  PageResponse,
+} from '../models/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -23,5 +29,9 @@ export class EventService {
 
   get(id: number): Observable<EventDetail> {
     return this.http.get<EventDetail>(`/api/v1/events/${id}`);
+  }
+
+  seats(eventId: number): Observable<EventSeat[]> {
+    return this.http.get<EventSeat[]>(`/api/v1/events/${eventId}/seats`);
   }
 }

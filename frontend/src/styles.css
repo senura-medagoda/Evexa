@@ -4,3 +4,40 @@ body {
   background-color: #f8fafc;
   color: #0f172a;
 }
+
+/* Small shared building blocks used by the organizer, admin and staff pages. */
+@layer components {
+  .label {
+    @apply block text-sm font-medium;
+  }
+  .field {
+    @apply mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 focus:border-indigo-500 focus:outline-none;
+  }
+  .err {
+    @apply mt-1 text-sm text-red-600;
+  }
+  .card {
+    @apply rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200;
+  }
+  .btn-primary {
+    @apply rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply rounded-md border border-slate-300 bg-white px-4 py-2 font-medium hover:bg-slate-50 disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700 disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply px-3 py-1 text-sm;
+  }
+  .alert-error {
+    @apply rounded-md bg-red-50 p-3 text-sm text-red-800;
+  }
+  .alert-ok {
+    @apply rounded-md bg-emerald-50 p-3 text-sm text-emerald-800;
+  }
+  .alert-warn {
+    @apply rounded-md bg-amber-50 p-3 text-sm text-amber-800;
+  }
+}

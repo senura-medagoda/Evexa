@@ -194,3 +194,99 @@ export interface Ticket {
   status: TicketStatus;
   usedAt: string | null;
 }
+
+export interface Section {
+  id: number;
+  name: string;
+  rowCount: number;
+  seatsPerRow: number;
+  seatCount: number;
+}
+
+export interface VenueDetail {
+  id: number;
+  name: string;
+  address: string;
+  city: string;
+  capacity: number;
+  sections: Section[];
+  createdAt: string;
+}
+
+export interface VenueRequest {
+  name: string;
+  address: string;
+  city: string;
+}
+
+export interface AddSectionRequest {
+  name: string;
+  rows: number;
+  seatsPerRow: number;
+}
+
+export interface EventRequest {
+  title: string;
+  description: string | null;
+  category: EventCategory;
+  venueId: number;
+  startTime: string; // ISO instant
+  endTime: string;
+  posterUrl: string | null;
+}
+
+export interface TicketCategoryRequest {
+  name: string;
+  sectionId: number;
+  price: number;
+}
+
+export interface UpdateTicketCategoryRequest {
+  name: string;
+  price: number;
+}
+
+// ---------- Admin ----------
+
+export const ROLES: readonly Role[] = ['CUSTOMER', 'ORGANIZER', 'STAFF', 'ADMIN'];
+export const USER_STATUSES: readonly UserStatus[] = ['ACTIVE', 'PENDING_APPROVAL', 'BLOCKED', 'DELETED'];
+
+export interface UserSearchParams {
+  q: string;
+  status: UserStatus | '';
+  role: Role | '';
+  page: number;
+  size: number;
+}
+
+export interface CreateUserRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  role: Role;
+  status?: UserStatus;
+}
+
+export interface UpdateUserRequest {
+  fullName: string;
+  email: string;
+  role: Role;
+  password?: string;
+}
+
+// ---------- Staff ----------
+
+export interface CheckInRequest {
+  eventId: number;
+  code: string;
+}
+
+export interface CheckInResponse {
+  ticketId: number;
+  eventTitle: string;
+  sectionName: string;
+  rowLabel: string;
+  seatNumber: number;
+  categoryName: string;
+  checkedInAt: string;
+}

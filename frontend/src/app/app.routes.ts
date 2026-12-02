@@ -91,33 +91,66 @@ export const routes: Routes = [
   },
   {
     path: 'organizer',
-    title: 'Organizer dashboard | Evexa',
+    title: 'My events | Evexa',
     canActivate: [roleGuard('ORGANIZER')],
-    data: {
-      heading: 'Organizer dashboard',
-      description: 'Your events, image uploads and sales will appear here. Coming in a later part.',
-    },
     loadComponent: () =>
-      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      import('./features/organizer/organizer-events.component').then((m) => m.OrganizerEventsComponent),
+  },
+  {
+    path: 'organizer/venues',
+    title: 'My venues | Evexa',
+    canActivate: [roleGuard('ORGANIZER')],
+    loadComponent: () =>
+      import('./features/organizer/venue-list.component').then((m) => m.VenueListComponent),
+  },
+  {
+    path: 'organizer/venues/:id',
+    title: 'Venue | Evexa',
+    canActivate: [roleGuard('ORGANIZER')],
+    loadComponent: () =>
+      import('./features/organizer/venue-detail.component').then((m) => m.VenueDetailComponent),
+  },
+  {
+    path: 'organizer/events/new',
+    title: 'New event | Evexa',
+    canActivate: [roleGuard('ORGANIZER')],
+    loadComponent: () =>
+      import('./features/organizer/event-form.component').then((m) => m.EventFormComponent),
+  },
+  {
+    path: 'organizer/events/:id/edit',
+    title: 'Edit event | Evexa',
+    canActivate: [roleGuard('ORGANIZER')],
+    loadComponent: () =>
+      import('./features/organizer/event-form.component').then((m) => m.EventFormComponent),
   },
   {
     path: 'staff',
-    title: 'Staff | Evexa',
+    title: 'Check-in | Evexa',
     canActivate: [roleGuard('STAFF')],
-    data: { heading: 'Door staff', description: 'The ticket scanner will appear here. Coming in a later part.' },
     loadComponent: () =>
-      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      import('./features/staff/scanner.component').then((m) => m.ScannerComponent),
   },
   {
     path: 'admin',
-    title: 'Admin dashboard | Evexa',
+    title: 'Users | Evexa',
     canActivate: [roleGuard('ADMIN')],
-    data: {
-      heading: 'Admin dashboard',
-      description: 'User management and organizer approvals will appear here. Coming in a later part.',
-    },
     loadComponent: () =>
-      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      import('./features/admin/user-list.component').then((m) => m.UserListComponent),
+  },
+  {
+    path: 'admin/users/new',
+    title: 'New user | Evexa',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/admin/user-form.component').then((m) => m.UserFormComponent),
+  },
+  {
+    path: 'admin/users/:id/edit',
+    title: 'Edit user | Evexa',
+    canActivate: [roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/admin/user-form.component').then((m) => m.UserFormComponent),
   },
   {
     path: 'profile',

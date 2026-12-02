@@ -11,6 +11,16 @@
       >
 
       @if (auth.user(); as user) {
+        @if (auth.hasRole('ORGANIZER')) {
+          <a routerLink="/organizer" routerLinkActive="font-semibold text-indigo-600" [routerLinkActiveOptions]="{ exact: true }" class="hover:text-indigo-600">My events</a>
+          <a routerLink="/organizer/venues" routerLinkActive="font-semibold text-indigo-600" class="hover:text-indigo-600">Venues</a>
+        }
+        @if (auth.hasRole('ADMIN')) {
+          <a routerLink="/admin" routerLinkActive="font-semibold text-indigo-600" class="hover:text-indigo-600">Users</a>
+        }
+        @if (auth.hasRole('STAFF')) {
+          <a routerLink="/staff" routerLinkActive="font-semibold text-indigo-600" class="hover:text-indigo-600">Check-in</a>
+        }
         @if (auth.hasRole('CUSTOMER')) {
           <a routerLink="/bookings" routerLinkActive="font-semibold text-indigo-600" class="hover:text-indigo-600"
           >My bookings</a

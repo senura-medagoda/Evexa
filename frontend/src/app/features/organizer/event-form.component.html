@@ -1,0 +1,105 @@
+<a routerLink="/organizer" class="text-sm font-medium text-indigo-600 hover:underline">← My events</a>
+<div class="mt-2 flex flex-wrap items-center gap-3">
+  <h1 class="text-3xl font-bold">{{ eventId === null ? 'New event' : 'Edit event' }}</h1>
+  @if (event(); as e) { <app-status-badge [status]="e.status" /> }
+</div>
+
+@if (loading()) { <p class="mt-6 text-slate-500">Loading…</p> }
+@if (errorMessage(); as message) { <p role="alert" class="alert-error mt-4">{{ message }}</p> }
+@if (notice(); as message) { <p class="alert-ok mt-4">{{ message }}</p> }
+
+@if (!loading() && venues().length === 0) {
+  <p class="alert-warn mt-4">
+    You need a venue first. <a routerLink="/organizer/venues" class="font-medium underline">Create a venue</a> and add sections to it.
+  </p>
+}
+
+@if (!loading()) {
+  <form [formGroup]="form" (ngSubmit)="save()" class="card mt-6 space-y-4" novalidate>
+    <div>
+      <label for="title" class="label">Title</label>
+      <input id="title" type="text" formControlName="title" class="field" />
+      @if (form.controls.title.touched && form.controls.title.invalid) { <p class="err">Enter a title (up to 200 characters).</p> }
+      <p class="mt-1 text-xs text-slate-500">Avoid emojis and special symbols: the title is sent to the payment provider.</p>
+    </div>
+
+    <div>
+      <label for="description" class="label">Description</label>
+      <textarea id="description" rows="4" formControlName="description" class="field"></textarea>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="category" class="label">Category</label>
+        <select id="category" formControlName="category" class="field">
+          @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+      </div>
+      <div>
+        <label for="venue" class="label">Venue</label>
+        <select id="venue" formControlName="venueId" class="field">
+          <option [ngValue]="0" disabled>Choose a venue</option>
+          @for (v of venues(); track v.id) { <option [ngValue]="v.id">{{ v.name }}, {{ v.city }}</option> }
+        </select>
+        @if (form.controls.venueId.touched && form.controls.venueId.invalid) { <p class="err">Choose a venue.</p> }
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="start" class="label">Starts</label>
+        <input id="start" type="datetime-local" formControlName="startTime" class="field" />
+        @if (form.controls.startTime.touched && form.controls.startTime.invalid) { <p class="err">Choose a start time.</p> }
+      </div>
+      <div>
+        <label for="end" class="label">Ends</label>
+        <input id="end" type="datetime-local" formControlName="endTime" class="field" />
+        @if (form.controls.endTime.touched && form.controls.endTime.invalid) { <p class="err">Choose an end time.</p> }
+      </div>
+    </div>
+    @if (form.hasError('endBeforeStart')) { <p class="err">The end time must be after the start time.</p> }
+
+    <div>
+      <label for="poster" class="label">Poster image link (optional)</label>
+      <input id="poster" type="url" formControlName="posterUrl" class="field" placeholder="https://…" />
+      @if (form.controls.posterUrl.invalid) { <p class="err">Enter a link starting with http:// or https://.</p> }
+      <p class="mt-1 text-xs text-slate-500">Image upload is coming later. For now, paste a link to an image.</p>
+    </div>
+
+    <button type="submit" class="btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : eventId === null ? 'Create event' : 'Save changes' }}
+    </button>
+  </form>
+
+  @if (event(); as e) {
+    <section class="card mt-6">
+      <h2 class="text-lg font-semibold">Publishing</h2>
+      <p class="mt-1 text-sm text-slate-600">
+        {{ e.startTime | date: 'EEE, d MMM y, h:mm a' }} at {{ e.venue.name }}. Only published events are visible to customers.
+      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        @if (e.status === 'DRAFT') {
+          <button type="button" class="btn-primary" [disabled]="saving()" (click)="publish()">Publish</button>
+        }
+        @if (e.status === 'PUBLISHED') {
+          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="unpublish()">Unpublish</button>
+        }
+        @if (e.status !== 'CANCELLED') {
+          @if (confirmCancel()) {
+            <span class="text-sm text-red-700">Cancel this event?</span>
+            <button type="button" class="btn-danger btn-sm" [disabled]="saving()" (click)="cancelEvent()">Yes, cancel event</button>
+            <button type="button" class="btn-secondary btn-sm" (click)="keep()">No</button>
+          } @else {
+            <button type="button" class="btn-secondary text-red-700" (click)="askCancel()">Cancel event</button>
+          }
+        } @else {
+          <span class="text-sm text-slate-600">This event is cancelled.</span>
+        }
+      </div>
+    </section>
+
+    @if (e.status !== 'CANCELLED') {
+      <app-category-manager [eventId]="e.id" [venueId]="e.venue.id" [categories]="e.categories" (changed)="reload()" />
+    }
+  }
+}

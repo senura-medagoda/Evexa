@@ -1,0 +1,52 @@
+<h1 class="text-3xl font-bold">My bookings</h1>
+
+<form [formGroup]="filter" (ngSubmit)="apply()" class="mt-6 flex items-center gap-3">
+  <label for="status" class="text-sm font-medium">Status</label>
+  <select id="status" formControlName="status" (change)="apply()"
+          class="rounded-md border border-slate-300 px-3 py-2">
+    <option value="">All</option>
+    @for (status of statuses; track status) {
+      <option [value]="status">{{ status }}</option>
+    }
+  </select>
+</form>
+
+@if (errorMessage(); as message) {
+  <p role="alert" class="mt-6 rounded-md bg-red-50 p-4 text-red-800">{{ message }}</p>
+}
+@if (loading()) {
+  <p class="mt-6 text-slate-500">Loading…</p>
+}
+
+@if (result(); as page) {
+  @if (page.content.length === 0) {
+    <p class="mt-8 text-slate-600">
+      No bookings yet. <a routerLink="/events" class="font-medium text-indigo-600 hover:underline">Browse events</a>
+    </p>
+  } @else {
+    <ul class="mt-6 divide-y divide-slate-200 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      @for (b of page.content; track b.id) {
+        <li>
+          <a [routerLink]="['/bookings', b.id]" class="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-slate-50">
+            <div>
+              <p class="font-medium">{{ b.eventTitle }}</p>
+              <p class="text-sm text-slate-500">Booked {{ b.createdAt | date: 'd MMM y, h:mm a' }}</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <span class="font-semibold">{{ b.totalAmount | currency: 'LKR' : 'code' : '1.2-2' }}</span>
+              <app-status-badge [status]="b.status" />
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <nav class="mt-6 flex items-center justify-between" aria-label="Pagination">
+      <button type="button" (click)="goToPage(page.page - 1)" [disabled]="!hasPrevious()"
+              class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50 disabled:opacity-40">Previous</button>
+      <span class="text-sm text-slate-600">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+      <button type="button" (click)="goToPage(page.page + 1)" [disabled]="!hasNext()"
+              class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50 disabled:opacity-40">Next</button>
+    </nav>
+  }
+}

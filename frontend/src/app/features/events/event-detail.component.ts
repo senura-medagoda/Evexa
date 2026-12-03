@@ -4,12 +4,23 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EventDetail } from '../../core/models/api.models';
 import { EventService } from '../../core/services/event.service';
 import { toApiError } from '../../core/util/api-error';
+import { StatusBadgeComponent } from '../../shared/status-badge.component';
 import { SeatPickerComponent } from '../booking/seat-picker.component';
+import { EventPosterComponent } from './event-poster.component';
 
 @Component({
   selector: 'app-event-detail',
-  imports: [RouterLink, DatePipe, CurrencyPipe, TitleCasePipe, SeatPickerComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    CurrencyPipe,
+    TitleCasePipe,
+    SeatPickerComponent,
+    EventPosterComponent,
+    StatusBadgeComponent,
+  ],
   templateUrl: './event-detail.component.html',
+  styleUrl: './event-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventDetailComponent {

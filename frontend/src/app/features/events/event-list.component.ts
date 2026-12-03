@@ -1,32 +1,49 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   EVENT_CATEGORIES,
   EventCategory,
   EventSummary,
   PageResponse,
 } from '../../core/models/api.models';
+import { AuthService } from '../../core/services/auth.service';
 import { EventService } from '../../core/services/event.service';
 import { toApiError } from '../../core/util/api-error';
+import { EventCardComponent } from './event-card.component';
+import { CATEGORY_ICONS } from './event-category';
 
 const PAGE_SIZE = 9;
 
 @Component({
   selector: 'app-event-list',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, TitleCasePipe],
+  imports: [ReactiveFormsModule, RouterLink, TitleCasePipe, EventCardComponent],
   templateUrl: './event-list.component.html',
+  styleUrl: './event-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventListComponent {
+  protected readonly auth = inject(AuthService);
   private readonly eventService = inject(EventService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private searchRequest?: Subscription;
 
   protected readonly categories = EVENT_CATEGORIES;
+  protected readonly categoryIcons = CATEGORY_ICONS;
   protected readonly filters = this.fb.group({
     q: [''],
-    category: [''],
+    category: this.fb.control<EventCategory | ''>(''),
     city: [''],
   });
 
@@ -48,6 +65,11 @@ export class EventListComponent {
     this.load(0);
   }
 
+  protected selectCategory(category: EventCategory | ''): void {
+    this.filters.controls.category.setValue(category);
+    this.search();
+  }
+
   protected reset(): void {
     this.filters.reset();
     this.load(0);
@@ -58,12 +80,14 @@ export class EventListComponent {
   }
 
   private load(page: number): void {
+    this.searchRequest?.unsubscribe();
     this.loading.set(true);
     this.errorMessage.set(null);
     const { q, category, city } = this.filters.getRawValue();
 
-    this.eventService
-      .search({ q, category: category as EventCategory | '', city, page, size: PAGE_SIZE })
+    this.searchRequest = this.eventService
+      .search({ q, category, city, page, size: PAGE_SIZE })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           this.result.set(result);

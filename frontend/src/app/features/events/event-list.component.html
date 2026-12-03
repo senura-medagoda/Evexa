@@ -1,111 +1,158 @@
-<h1 class="text-3xl font-bold">Upcoming events</h1>
+<form [formGroup]="filters" (ngSubmit)="search()" class="discovery-form" aria-label="Search events">
+  <section class="discovery-hero" aria-labelledby="discover-heading">
+    <div class="hero-media" aria-hidden="true">
+      <img src="evexa-live.jpg" width="1536" height="1024" alt="" fetchpriority="high" />
+    </div>
+    <div class="hero-content">
+      <h1 id="discover-heading">Discover &amp; book <span>amazing events.</span></h1>
+      <p>Find upcoming concerts, sports, theatre and more. Book your next experience with Evexa.</p>
+      <div class="hero-search">
+        <svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#search" /></svg>
+        <label class="sr-only" for="event-search">Search events by title</label>
+        <input id="event-search" type="search" formControlName="q" placeholder="Search by title" />
+        <button type="submit" class="btn-primary">Search</button>
+      </div>
+    </div>
+  </section>
 
-<form
-  [formGroup]="filters"
-  (ngSubmit)="search()"
-  class="mt-6 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-5"
->
-  <input
-    type="search"
-    formControlName="q"
-    placeholder="Search by title"
-    aria-label="Search by title"
-    class="rounded-md border border-slate-300 px-3 py-2 lg:col-span-2"
-  />
-  <select
-    formControlName="category"
-    aria-label="Category"
-    class="rounded-md border border-slate-300 px-3 py-2"
-  >
-    <option value="">All categories</option>
-    @for (category of categories; track category) {
-      <option [value]="category">{{ category | titlecase }}</option>
-    }
-  </select>
-  <input
-    type="text"
-    formControlName="city"
-    placeholder="City"
-    aria-label="City"
-    class="rounded-md border border-slate-300 px-3 py-2"
-  />
-  <div class="flex gap-2">
-    <button
-      type="submit"
-      class="flex-1 rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
-    >
-      Search
-    </button>
-    <button
-      type="button"
-      (click)="reset()"
-      class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50"
-    >
-      Reset
-    </button>
+  <fieldset class="category-filter">
+    <legend class="sr-only">Filter by category</legend>
+    <div class="category-options">
+      <button
+        type="button"
+        class="category-option"
+        [attr.aria-pressed]="!filters.controls.category.value"
+        (click)="selectCategory('')"
+      >
+        <svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#grid" /></svg>
+        All events
+      </button>
+      @for (category of categories; track category) {
+        <button
+          type="button"
+          class="category-option"
+          [attr.aria-pressed]="filters.controls.category.value === category"
+          (click)="selectCategory(category)"
+        >
+          <svg class="icon" aria-hidden="true">
+            <use [attr.href]="'evexa-icons.svg#' + categoryIcons[category]" />
+          </svg>
+          {{ category | titlecase }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <div class="result-header">
+    <div>
+      <h2 #resultsHeading id="event-results" class="section-title" tabindex="-1">
+        Upcoming events
+      </h2>
+      @if (!loading() && !errorMessage() && result(); as page) {
+        <p class="mt-1 text-sm text-muted" role="status">
+          {{ page.totalElements }} {{ page.totalElements === 1 ? 'event' : 'events' }}
+        </p>
+      }
+    </div>
+    <div class="city-filter">
+      <div class="city-input">
+        <svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#pin" /></svg>
+        <label class="sr-only" for="event-city">Filter events by city</label>
+        <input
+          id="event-city"
+          type="text"
+          formControlName="city"
+          class="control"
+          placeholder="City"
+        />
+      </div>
+      <button type="submit" class="btn-secondary">Apply</button>
+      <button type="button" class="btn-secondary" (click)="reset()">Reset</button>
+    </div>
   </div>
 </form>
 
-@if (errorMessage(); as message) {
-  <p role="alert" class="mt-6 rounded-md bg-red-50 p-4 text-red-800">{{ message }}</p>
-}
-
-@if (loading()) {
-  <p class="mt-8 text-slate-500">Loading events…</p>
-}
-
-@if (result(); as page) {
-  @if (page.content.length === 0) {
-    <p class="mt-8 text-slate-600">No events match your search.</p>
-  } @else {
-    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      @for (event of page.content; track event.id) {
-        <a
-          [routerLink]="['/events', event.id]"
-          class="block overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:shadow-md"
-        >
-          @if (event.posterUrl) {
-            <img [src]="event.posterUrl" [alt]="event.title" class="h-40 w-full object-cover" />
-          } @else {
-            <div
-              class="flex h-40 items-center justify-center bg-indigo-600 text-5xl font-bold text-white"
-              aria-hidden="true"
-            >
-              {{ event.category.charAt(0) }}
-            </div>
-          }
-          <div class="p-4">
-            <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">{{
-                event.category | titlecase
-              }}</span>
-            <h2 class="mt-2 text-lg font-semibold">{{ event.title }}</h2>
-            <p class="mt-1 text-sm text-slate-600">{{ event.startTime | date: 'EEE, d MMM y, h:mm a' }}</p>
-            <p class="text-sm text-slate-600">{{ event.venueName }}, {{ event.city }}</p>
+<section aria-labelledby="event-results" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <p class="sr-only" role="status">Loading events…</p>
+    <div class="event-grid" aria-hidden="true">
+      @for (placeholder of [1, 2, 3]; track placeholder) {
+        <div class="list-panel overflow-hidden">
+          <div class="aspect-video bg-elevated"></div>
+          <div class="grid gap-3 p-4">
+            <div class="h-3 w-1/2 rounded-sm bg-elevated"></div>
+            <div class="h-2 w-1/3 rounded-sm bg-elevated"></div>
           </div>
-        </a>
+        </div>
       }
     </div>
-
-    <nav class="mt-8 flex items-center justify-between" aria-label="Pagination">
-      <button
-        type="button"
-        (click)="goToPage(page.page - 1)"
-        [disabled]="!hasPrevious()"
-        class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50 disabled:opacity-40"
-      >
-        Previous
-      </button>
-      <span class="text-sm text-slate-600">
-        Page {{ page.page + 1 }} of {{ page.totalPages }} ({{ page.totalElements }} events)
-      </span>
-      <button
-        type="button"
-        (click)="goToPage(page.page + 1)"
-        [disabled]="!hasNext()"
-        class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50 disabled:opacity-40"
-      >
-        Next
-      </button>
-    </nav>
+  } @else if (errorMessage(); as message) {
+    <div class="card py-8 text-center">
+      <p class="alert-error" role="alert">{{ message }}</p>
+      <button type="button" (click)="search()" class="btn-secondary mt-4">Try again</button>
+    </div>
+  } @else if (result(); as page) {
+    @if (page.content.length === 0) {
+      <div class="card py-8 text-center">
+        <svg class="icon mx-auto mb-3 text-accent" aria-hidden="true">
+          <use href="evexa-icons.svg#calendar" />
+        </svg>
+        @if (
+          filters.controls.q.value || filters.controls.category.value || filters.controls.city.value
+        ) {
+          <h3 class="section-title">No events match your search</h3>
+          <button type="button" (click)="reset()" class="btn-secondary mt-4">Clear filters</button>
+        } @else {
+          <h3 class="section-title">No upcoming events</h3>
+          <p class="mt-2 text-muted">Check back for new listings.</p>
+        }
+      </div>
+    } @else {
+      <div class="event-grid">
+        @for (event of page.content; track event.id) {
+          <app-event-card [event]="event" />
+        }
+      </div>
+      @if (page.totalPages > 1) {
+        <nav class="pagination" aria-label="Event pages">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="goToPage(page.page - 1); resultsHeading.focus()"
+            [disabled]="!hasPrevious()"
+          >
+            Previous
+          </button>
+          <span class="text-sm text-muted">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="goToPage(page.page + 1); resultsHeading.focus()"
+            [disabled]="!hasNext()"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    }
   }
+</section>
+
+@if (!auth.isLoggedIn() || auth.hasRole('ORGANIZER')) {
+  <aside class="organizer-banner">
+    <div class="flex min-w-0 items-center gap-4">
+      <span class="organizer-mark"
+        ><svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#ticket" /></svg
+      ></span>
+      <div>
+        <h2 class="section-title">Host your event on Evexa</h2>
+        <p class="mt-1 text-sm text-muted">Publish events and manage ticket sales.</p>
+      </div>
+    </div>
+    @if (auth.hasRole('ORGANIZER')) {
+      <a class="btn-primary" routerLink="/organizer/events/new">Create an event</a>
+    } @else {
+      <a class="btn-primary" routerLink="/organizer/register">Become an organizer</a>
+    }
+  </aside>
 }

@@ -1,8 +1,13 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { BOOKING_STATUSES, BookingStatus, BookingSummary, PageResponse } from '../../core/models/api.models';
+import {
+  BOOKING_STATUSES,
+  BookingStatus,
+  BookingSummary,
+  PageResponse,
+} from '../../core/models/api.models';
 import { BookingService } from '../../core/services/booking.service';
 import { toApiError } from '../../core/util/api-error';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
@@ -11,7 +16,14 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-my-bookings',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, CurrencyPipe, StatusBadgeComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DatePipe,
+    CurrencyPipe,
+    TitleCasePipe,
+    StatusBadgeComponent,
+  ],
   templateUrl: './my-bookings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,0 +1,97 @@
+.checkout-page {
+  max-inline-size: 65rem;
+  margin-inline: auto;
+}
+.checkout-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem clamp(0.5rem, 2vw, 1.25rem);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.checkout-progress li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.checkout-progress li + li::before {
+  inline-size: clamp(0.5rem, 4vw, 3rem);
+  block-size: 1px;
+  background: var(--color-line);
+  content: '';
+}
+.step-marker,
+.checkout-icon {
+  display: grid;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-elevated);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.step-marker .icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.checkout-progress li:first-child .step-marker {
+  background: #37264f;
+  color: var(--color-accent);
+}
+.checkout-progress [aria-current='step'] {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.checkout-progress [aria-current='step'] .step-marker {
+  background: var(--color-accent);
+  color: #27123f;
+}
+.checkout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(1rem, 3vw, 1.5rem);
+  margin-block-start: 1.25rem;
+}
+.checkout-icon {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-control);
+  color: var(--color-accent);
+}
+.payment-method {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid #80629d;
+  border-radius: var(--radius-control);
+  background: #251a34;
+}
+.payment-method .icon {
+  color: var(--color-accent);
+}
+@media (max-width: 46rem) {
+  .checkout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 27rem) {
+  .checkout-progress {
+    justify-content: flex-start;
+  }
+  .checkout-progress li {
+    gap: 0.25rem;
+  }
+  .checkout-progress li + li::before {
+    display: none;
+  }
+  .step-marker {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+  }
+}

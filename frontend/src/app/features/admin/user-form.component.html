@@ -1,44 +1,109 @@
-<a routerLink="/admin" class="text-sm font-medium text-indigo-600 hover:underline">← Users</a>
-<h1 class="mt-2 text-3xl font-bold">{{ userId === null ? 'New user' : 'Edit user' }}</h1>
+<a routerLink="/admin" class="back-link">
+  <svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#back" /></svg>
+  Users
+</a>
+<h1 class="mt-2 page-title">{{ userId === null ? 'New user' : 'Edit user' }}</h1>
 
-@if (loading()) { <p class="mt-6 text-slate-500">Loading…</p> }
-@if (errorMessage(); as message) { <p role="alert" class="alert-error mt-4">{{ message }}</p> }
+@if (loading()) {
+  <p role="status" class="mt-6 text-muted">Loading…</p>
+}
+@if (errorMessage(); as message) {
+  <p role="alert" class="alert-error mt-4">{{ message }}</p>
+}
 
 @if (!loading()) {
-  <form [formGroup]="form" (ngSubmit)="save()" class="card mx-auto mt-6 max-w-lg space-y-4" novalidate>
+  <form [formGroup]="form" (ngSubmit)="save()" class="card mt-6 max-w-2xl space-y-4" novalidate>
     <div>
       <label for="fullName" class="label">Full name</label>
-      <input id="fullName" type="text" formControlName="fullName" class="field" />
-      @if (form.controls.fullName.touched && form.controls.fullName.invalid) { <p class="err">Enter a name (up to 100 characters).</p> }
-      @if (fieldErrors()['fullName']; as m) { <p class="err">{{ m }}</p> }
+      <input
+        id="fullName"
+        type="text"
+        formControlName="fullName"
+        autocomplete="off"
+        class="field"
+        [attr.aria-invalid]="
+          (form.controls.fullName.touched && form.controls.fullName.invalid) || null
+        "
+        [attr.aria-describedby]="
+          form.controls.fullName.touched && form.controls.fullName.invalid ? 'fullName-error' : null
+        "
+      />
+      @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+        <p id="fullName-error" class="err" role="alert">Enter a name (up to 100 characters).</p>
+      }
+      @if (fieldErrors()['fullName']; as m) {
+        <p class="err">{{ m }}</p>
+      }
     </div>
     <div>
       <label for="email" class="label">Email</label>
-      <input id="email" type="email" formControlName="email" class="field" />
-      @if (form.controls.email.touched && form.controls.email.invalid) { <p class="err">Enter a valid email address.</p> }
-      @if (fieldErrors()['email']; as m) { <p class="err">{{ m }}</p> }
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        autocomplete="off"
+        class="field"
+        [attr.aria-invalid]="(form.controls.email.touched && form.controls.email.invalid) || null"
+        [attr.aria-describedby]="
+          form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null
+        "
+      />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p id="email-error" class="err" role="alert">Enter a valid email address.</p>
+      }
+      @if (fieldErrors()['email']; as m) {
+        <p class="err">{{ m }}</p>
+      }
     </div>
     <div>
-      <label for="password" class="label">{{ userId === null ? 'Password' : 'New password (leave empty to keep the current one)' }}</label>
-      <input id="password" type="password" formControlName="password" autocomplete="new-password" class="field" />
-      <p class="mt-1 text-xs text-slate-500">8 to 64 characters, with at least one letter and one digit.</p>
-      @if (form.controls.password.touched && form.controls.password.invalid) { <p class="err">That password does not meet the rules above.</p> }
-      @if (fieldErrors()['password']; as m) { <p class="err">{{ m }}</p> }
+      <label for="password" class="label">{{
+        userId === null ? 'Password' : 'New password (leave empty to keep the current one)'
+      }}</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        class="field"
+        [attr.aria-invalid]="
+          (form.controls.password.touched && form.controls.password.invalid) || null
+        "
+        [attr.aria-describedby]="
+          form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null
+        "
+      />
+      <p class="mt-1 text-sm text-muted">
+        8 to 64 characters, with at least one letter and one digit.
+      </p>
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p id="password-error" class="err" role="alert">
+          That password does not meet the rules above.
+        </p>
+      }
+      @if (fieldErrors()['password']; as m) {
+        <p class="err">{{ m }}</p>
+      }
     </div>
     <div>
       <label for="role" class="label">Role</label>
       <select id="role" formControlName="role" class="field">
-        @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
+        @for (r of roles; track r) {
+          <option [value]="r">{{ r }}</option>
+        }
       </select>
     </div>
     @if (userId === null) {
       <div>
         <label for="status" class="label">Starting status</label>
         <select id="status" formControlName="status" class="field">
-          @for (s of createStatuses; track s) { <option [value]="s">{{ s }}</option> }
+          @for (s of createStatuses; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
         </select>
       </div>
     }
-    <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save user' }}</button>
+    <button type="submit" class="btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : 'Save user' }}
+    </button>
   </form>
 }

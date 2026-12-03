@@ -15,14 +15,18 @@ import { parseInstant } from '../core/util/instant';
 @Component({
   selector: 'app-countdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span [class]="urgent() ? 'font-semibold text-red-600' : 'font-semibold'">{{ label() }}</span>`,
+  template: `<span class="font-semibold tabular-nums" [class.text-danger]="urgent()">{{
+    label()
+  }}</span>`,
 })
 export class CountdownComponent {
   readonly expiresAt = input.required<string>();
   readonly expired = output<void>();
 
   private readonly now = signal(Date.now());
-  private readonly remainingMs = computed(() => Math.max(0, parseInstant(this.expiresAt()) - this.now()));
+  private readonly remainingMs = computed(() =>
+    Math.max(0, parseInstant(this.expiresAt()) - this.now()),
+  );
   private notified = false;
 
   protected readonly urgent = computed(() => this.remainingMs() < 60_000);

@@ -1,63 +1,130 @@
-<a routerLink="/organizer" class="text-sm font-medium text-indigo-600 hover:underline">← My events</a>
-<h1 class="mt-2 text-3xl font-bold">My venues</h1>
+<a routerLink="/organizer" class="back-link">
+  <svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#back" /></svg>
+  My events
+</a>
+<h1 class="mt-2 page-title">My venues</h1>
 
 @if (errorMessage(); as message) {
   <p role="alert" class="alert-error mt-4">{{ message }}</p>
 }
 
-<div class="mt-6 grid gap-6 lg:grid-cols-2">
+<div class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)]">
   <section class="card">
-    <h2 class="text-lg font-semibold">New venue</h2>
+    <h2 class="section-title">New venue</h2>
     <form [formGroup]="form" (ngSubmit)="create()" class="mt-4 space-y-4" novalidate>
       <div>
         <label for="name" class="label">Name</label>
-        <input id="name" type="text" formControlName="name" class="field" />
-        @if (form.controls.name.touched && form.controls.name.invalid) { <p class="err">Enter a name (up to 150 characters).</p> }
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          class="field"
+          [attr.aria-invalid]="(form.controls.name.touched && form.controls.name.invalid) || null"
+          [attr.aria-describedby]="
+            form.controls.name.touched && form.controls.name.invalid ? 'name-error' : null
+          "
+        />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p id="name-error" class="err" role="alert">Enter a name (up to 150 characters).</p>
+        }
       </div>
       <div>
         <label for="address" class="label">Address</label>
-        <input id="address" type="text" formControlName="address" class="field" />
-        @if (form.controls.address.touched && form.controls.address.invalid) { <p class="err">Enter an address.</p> }
+        <input
+          id="address"
+          type="text"
+          formControlName="address"
+          class="field"
+          [attr.aria-invalid]="
+            (form.controls.address.touched && form.controls.address.invalid) || null
+          "
+          [attr.aria-describedby]="
+            form.controls.address.touched && form.controls.address.invalid ? 'address-error' : null
+          "
+        />
+        @if (form.controls.address.touched && form.controls.address.invalid) {
+          <p id="address-error" class="err" role="alert">Enter an address.</p>
+        }
       </div>
       <div>
         <label for="city" class="label">City</label>
-        <input id="city" type="text" formControlName="city" class="field" />
-        @if (form.controls.city.touched && form.controls.city.invalid) { <p class="err">Enter a city.</p> }
+        <input
+          id="city"
+          type="text"
+          formControlName="city"
+          class="field"
+          [attr.aria-invalid]="(form.controls.city.touched && form.controls.city.invalid) || null"
+          [attr.aria-describedby]="
+            form.controls.city.touched && form.controls.city.invalid ? 'city-error' : null
+          "
+        />
+        @if (form.controls.city.touched && form.controls.city.invalid) {
+          <p id="city-error" class="err" role="alert">Enter a city.</p>
+        }
       </div>
-      <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Creating…' : 'Create venue' }}</button>
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Creating…' : 'Create venue' }}
+      </button>
     </form>
   </section>
 
-  <section>
-    @if (loading()) { <p class="text-slate-500">Loading…</p> }
+  <section class="min-w-0" aria-labelledby="venue-list-heading">
+    <h2 id="venue-list-heading" class="section-title mb-3">Venues</h2>
+    @if (loading()) {
+      <p role="status" class="text-muted">Loading…</p>
+    }
     @if (result(); as page) {
       @if (page.content.length === 0) {
-        <p class="text-slate-600">No venues yet. Create your first one.</p>
+        <p class="card text-muted">No venues yet. Create your first one.</p>
       } @else {
-        <ul class="divide-y divide-slate-200 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+        <ul class="divide-y divide-line list-panel">
           @for (v of page.content; track v.id) {
-            <li class="flex flex-wrap items-center justify-between gap-2 p-4">
+            <li class="list-row">
               <div>
                 <p class="font-medium">{{ v.name }}</p>
-                <p class="text-sm text-slate-500">{{ v.address }}, {{ v.city }}</p>
+                <p class="text-sm text-muted">{{ v.address }}, {{ v.city }}</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 @if (confirmDeleteId() === v.id) {
-                  <span class="text-sm text-red-700">Delete?</span>
-                  <button type="button" class="btn-danger btn-sm" (click)="remove(v.id)">Yes</button>
+                  <span role="status" class="text-sm text-danger">Delete this venue?</span>
+                  <button type="button" class="btn-danger btn-sm" (click)="remove(v.id)">
+                    Yes
+                  </button>
                   <button type="button" class="btn-secondary btn-sm" (click)="keep()">No</button>
                 } @else {
-                  <a [routerLink]="['/organizer/venues', v.id]" class="btn-secondary btn-sm">Open</a>
-                  <button type="button" class="btn-secondary btn-sm text-red-700" (click)="askDelete(v.id)">Delete</button>
+                  <a [routerLink]="['/organizer/venues', v.id]" class="btn-secondary btn-sm"
+                    >Open</a
+                  >
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm text-danger"
+                    (click)="askDelete(v.id)"
+                  >
+                    Delete
+                  </button>
                 }
               </div>
             </li>
           }
         </ul>
-        <nav class="mt-4 flex items-center justify-between" aria-label="Pagination">
-          <button type="button" class="btn-secondary" (click)="goToPage(page.page - 1)" [disabled]="!hasPrevious()">Previous</button>
-          <span class="text-sm text-slate-600">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
-          <button type="button" class="btn-secondary" (click)="goToPage(page.page + 1)" [disabled]="!hasNext()">Next</button>
+        <nav class="pagination" aria-label="Pagination">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="goToPage(page.page - 1)"
+            [disabled]="!hasPrevious()"
+          >
+            Previous
+          </button>
+          <span class="text-sm text-muted">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="goToPage(page.page + 1)"
+            [disabled]="!hasNext()"
+          >
+            Next
+          </button>
         </nav>
       }
     }

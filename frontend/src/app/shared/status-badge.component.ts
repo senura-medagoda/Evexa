@@ -1,27 +1,34 @@
+import { TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-
-const BASE = 'rounded-full px-2 py-0.5 text-xs font-medium ';
 
 @Component({
   selector: 'app-status-badge',
+  imports: [TitleCasePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span [class]="classes()">{{ status() }}</span>`,
+  template: `<span class="status-badge" [attr.data-tone]="tone()">{{ label() | titlecase }}</span>`,
 })
 export class StatusBadgeComponent {
   readonly status = input.required<string>();
 
-  protected readonly classes = computed(() => {
+  protected readonly label = computed(() => this.status().replaceAll('_', ' '));
+
+  protected readonly tone = computed(() => {
     switch (this.status()) {
       case 'CONFIRMED':
       case 'ACTIVE':
-        return BASE + 'bg-emerald-100 text-emerald-800';
+        return 'success';
+      case 'PUBLISHED':
+        return 'accent';
       case 'PENDING':
-        return BASE + 'bg-amber-100 text-amber-800';
+      case 'PENDING_APPROVAL':
+        return 'warning';
       case 'CANCELLED':
       case 'EXPIRED':
-        return BASE + 'bg-red-100 text-red-800';
+      case 'BLOCKED':
+      case 'DELETED':
+        return 'danger';
       default:
-        return BASE + 'bg-slate-100 text-slate-700';
+        return 'neutral';
     }
   });
 }

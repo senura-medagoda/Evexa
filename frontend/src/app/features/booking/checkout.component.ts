@@ -8,11 +8,19 @@ import { toApiError } from '../../core/util/api-error';
 import { savePendingBooking } from '../../core/util/pending-booking';
 import { submitPayHereForm } from '../../core/util/payhere-form';
 import { CountdownComponent } from '../../shared/countdown.component';
+import { BookingItemsComponent } from './booking-items.component';
 
 @Component({
   selector: 'app-checkout',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, CountdownComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CurrencyPipe,
+    CountdownComponent,
+    BookingItemsComponent,
+  ],
   templateUrl: './checkout.component.html',
+  styleUrl: './checkout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutComponent {
@@ -26,6 +34,7 @@ export class CheckoutComponent {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly expired = signal(false);
   protected readonly submitting = signal(false);
+  protected readonly releasing = signal(false);
 
   protected readonly form = this.fb.group({
     phone: ['', [Validators.required, Validators.maxLength(20)]],
@@ -56,6 +65,14 @@ export class CheckoutComponent {
   }
 
   protected pay(): void {
+    if (
+      this.booking()?.status !== 'PENDING' ||
+      this.expired() ||
+      this.submitting() ||
+      this.releasing()
+    ) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -76,11 +93,19 @@ export class CheckoutComponent {
 
   protected release(): void {
     const booking = this.booking();
+    if (booking?.status !== 'PENDING' || this.submitting() || this.releasing()) {
+      return;
+    }
+    this.releasing.set(true);
+    this.errorMessage.set(null);
     this.bookingService.release(this.bookingId).subscribe({
       next: () => {
-        void this.router.navigate(booking === null ? ['/events'] : ['/events', booking.eventId]);
+        void this.router.navigate(['/events', booking.eventId]);
       },
-      error: (error: unknown) => this.errorMessage.set(toApiError(error).message),
+      error: (error: unknown) => {
+        this.errorMessage.set(toApiError(error).message);
+        this.releasing.set(false);
+      },
     });
   }
 }

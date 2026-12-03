@@ -1,47 +1,102 @@
-<a routerLink="/organizer/venues" class="text-sm font-medium text-indigo-600 hover:underline">← My venues</a>
+<a routerLink="/organizer/venues" class="back-link">
+  <svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#back" /></svg>
+  My venues
+</a>
 
-@if (loading()) { <p class="mt-6 text-slate-500">Loading…</p> }
-@if (errorMessage(); as message) { <p role="alert" class="alert-error mt-4">{{ message }}</p> }
-@if (notice(); as message) { <p class="alert-ok mt-4">{{ message }}</p> }
+@if (loading()) {
+  <p role="status" class="mt-6 text-muted">Loading…</p>
+}
+@if (errorMessage(); as message) {
+  <p role="alert" class="alert-error mt-4">{{ message }}</p>
+}
+@if (notice(); as message) {
+  <p role="status" class="alert-ok mt-4">{{ message }}</p>
+}
 
 @if (venue(); as v) {
-  <h1 class="mt-2 text-3xl font-bold">{{ v.name }}</h1>
-  <p class="text-slate-600">{{ v.address }}, {{ v.city }} · total capacity {{ v.capacity }} seats</p>
+  <h1 class="mt-2 page-title">{{ v.name }}</h1>
+  <p class="mt-2 text-muted">{{ v.address }}, {{ v.city }} · {{ v.capacity }} seats</p>
 
-  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <div class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
     <section class="card">
-      <h2 class="text-lg font-semibold">Sections</h2>
-      <p class="mt-1 text-sm text-slate-600">A section is a block of seats, for example "Floor" or "Balcony".</p>
+      <h2 class="section-title">Sections</h2>
+      <p class="mt-1 text-sm text-muted">
+        A section is a block of seats, for example "Floor" or "Balcony".
+      </p>
       @if (v.sections.length === 0) {
-        <p class="alert-warn mt-3">No sections yet. Add at least one before creating events here.</p>
+        <p class="alert-warn mt-3">
+          No sections yet. Add at least one before creating events here.
+        </p>
       } @else {
-        <ul class="mt-3 divide-y divide-slate-100 text-sm">
+        <ul class="mt-3 divide-y divide-line text-sm">
           @for (s of v.sections; track s.id) {
-            <li class="flex justify-between py-2">
+            <li class="flex flex-wrap justify-between gap-2 py-3">
               <span class="font-medium">{{ s.name }}</span>
-              <span class="text-slate-600">{{ s.rowCount }} rows × {{ s.seatsPerRow }} seats = {{ s.seatCount }}</span>
+              <span class="text-muted"
+                >{{ s.rowCount }} rows × {{ s.seatsPerRow }} seats = {{ s.seatCount }}</span
+              >
             </li>
           }
         </ul>
       }
 
-      <form [formGroup]="sectionForm" (ngSubmit)="addSection()" class="mt-5 space-y-3 border-t border-slate-100 pt-4" novalidate>
+      <form
+        [formGroup]="sectionForm"
+        (ngSubmit)="addSection()"
+        class="mt-5 space-y-3 border-t border-line pt-4"
+        novalidate
+      >
         <h3 class="font-medium">Add a section</h3>
         <div>
           <label for="sname" class="label">Name</label>
-          <input id="sname" type="text" formControlName="name" class="field" />
-          @if (sectionForm.controls.name.touched && sectionForm.controls.name.invalid) { <p class="err">Enter a section name.</p> }
+          <input
+            id="sname"
+            type="text"
+            formControlName="name"
+            class="field"
+            [attr.aria-invalid]="
+              (sectionForm.controls.name.touched && sectionForm.controls.name.invalid) || null
+            "
+            [attr.aria-describedby]="
+              sectionForm.controls.name.touched && sectionForm.controls.name.invalid
+                ? 'sname-error'
+                : null
+            "
+          />
+          @if (sectionForm.controls.name.touched && sectionForm.controls.name.invalid) {
+            <p id="sname-error" class="err" role="alert">Enter a section name.</p>
+          }
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid gap-3 sm:grid-cols-2">
           <div>
             <label for="rows" class="label">Rows (1 to 26)</label>
-            <input id="rows" type="number" formControlName="rows" class="field" />
-            @if (sectionForm.controls.rows.invalid) { <p class="err">1 to 26 rows.</p> }
+            <input
+              id="rows"
+              type="number"
+              formControlName="rows"
+              class="field"
+              [attr.aria-invalid]="sectionForm.controls.rows.invalid || null"
+              [attr.aria-describedby]="sectionForm.controls.rows.invalid ? 'rows-error' : null"
+            />
+            @if (sectionForm.controls.rows.invalid) {
+              <p id="rows-error" class="err" role="alert">1 to 26 rows.</p>
+            }
           </div>
           <div>
             <label for="spr" class="label">Seats per row (1 to 50)</label>
-            <input id="spr" type="number" formControlName="seatsPerRow" class="field" />
-            @if (sectionForm.controls.seatsPerRow.invalid) { <p class="err">1 to 50 seats.</p> }
+            <input
+              id="spr"
+              type="number"
+              formControlName="seatsPerRow"
+              class="field"
+              [attr.aria-invalid]="sectionForm.controls.seatsPerRow.invalid || null"
+              [attr.aria-describedby]="
+                sectionForm.controls.seatsPerRow.invalid ? 'spr-error' : null
+              "
+            />
+            @if (sectionForm.controls.seatsPerRow.invalid) {
+              <p id="spr-error" class="err" role="alert">1 to 50 seats.</p>
+            }
           </div>
         </div>
         <button type="submit" class="btn-primary" [disabled]="saving()">Add section</button>
@@ -49,21 +104,75 @@
     </section>
 
     <section class="card">
-      <h2 class="text-lg font-semibold">Venue details</h2>
+      <h2 class="section-title">Venue details</h2>
       <form [formGroup]="venueForm" (ngSubmit)="saveVenue()" class="mt-4 space-y-4" novalidate>
         <div>
           <label for="vname" class="label">Name</label>
-          <input id="vname" type="text" formControlName="name" class="field" />
+          <input
+            id="vname"
+            type="text"
+            formControlName="name"
+            class="field"
+            [attr.aria-invalid]="
+              (venueForm.controls.name.touched && venueForm.controls.name.invalid) || null
+            "
+            [attr.aria-describedby]="
+              venueForm.controls.name.touched && venueForm.controls.name.invalid
+                ? 'vname-error'
+                : null
+            "
+          />
+          @if (venueForm.controls.name.touched && venueForm.controls.name.invalid) {
+            <p id="vname-error" class="err" role="alert">
+              Enter a venue name of up to 150 characters.
+            </p>
+          }
         </div>
         <div>
           <label for="vaddress" class="label">Address</label>
-          <input id="vaddress" type="text" formControlName="address" class="field" />
+          <input
+            id="vaddress"
+            type="text"
+            formControlName="address"
+            class="field"
+            [attr.aria-invalid]="
+              (venueForm.controls.address.touched && venueForm.controls.address.invalid) || null
+            "
+            [attr.aria-describedby]="
+              venueForm.controls.address.touched && venueForm.controls.address.invalid
+                ? 'vaddress-error'
+                : null
+            "
+          />
+          @if (venueForm.controls.address.touched && venueForm.controls.address.invalid) {
+            <p id="vaddress-error" class="err" role="alert">
+              Enter an address of up to 255 characters.
+            </p>
+          }
         </div>
         <div>
           <label for="vcity" class="label">City</label>
-          <input id="vcity" type="text" formControlName="city" class="field" />
+          <input
+            id="vcity"
+            type="text"
+            formControlName="city"
+            class="field"
+            [attr.aria-invalid]="
+              (venueForm.controls.city.touched && venueForm.controls.city.invalid) || null
+            "
+            [attr.aria-describedby]="
+              venueForm.controls.city.touched && venueForm.controls.city.invalid
+                ? 'vcity-error'
+                : null
+            "
+          />
+          @if (venueForm.controls.city.touched && venueForm.controls.city.invalid) {
+            <p id="vcity-error" class="err" role="alert">Enter a city of up to 100 characters.</p>
+          }
         </div>
-        <button type="submit" class="btn-secondary" [disabled]="saving() || venueForm.invalid">Save details</button>
+        <button type="submit" class="btn-secondary" [disabled]="saving() || venueForm.invalid">
+          Save details
+        </button>
       </form>
     </section>
   </div>

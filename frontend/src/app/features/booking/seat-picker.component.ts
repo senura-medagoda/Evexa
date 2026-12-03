@@ -1,5 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EventSeat } from '../../core/models/api.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -14,6 +22,7 @@ const MAX_SEATS = 6;
   selector: 'app-seat-picker',
   imports: [RouterLink, CurrencyPipe],
   templateUrl: './seat-picker.component.html',
+  styleUrl: './seat-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatPickerComponent implements OnInit {
@@ -64,28 +73,13 @@ export class SeatPickerComponent implements OnInit {
     this.selectedIds.set(next);
   }
 
-  protected seatClass(seat: EventSeat): string {
-    const base = 'h-8 w-8 rounded text-xs font-medium ';
-    if (this.isSelected(seat)) {
-      return base + 'bg-indigo-600 text-white';
-    }
-    switch (seat.status) {
-      case 'AVAILABLE':
-        return base + 'border border-indigo-300 bg-white hover:bg-indigo-50';
-      case 'HELD':
-        return base + 'cursor-not-allowed bg-amber-200 text-amber-900';
-      case 'SOLD':
-        return base + 'cursor-not-allowed bg-slate-300 text-slate-500';
-    }
-  }
-
   protected seatLabel(seat: EventSeat): string {
     return `Row ${seat.rowLabel}, seat ${seat.seatNumber}, ${seat.status.toLowerCase()}`;
   }
 
   protected hold(): void {
     const seatIds = [...this.selectedIds()];
-    if (seatIds.length === 0) {
+    if (seatIds.length === 0 || this.holding()) {
       return;
     }
     this.holding.set(true);
@@ -108,7 +102,9 @@ export class SeatPickerComponent implements OnInit {
         const stillFree = new Set(seats.filter((s) => s.status === 'AVAILABLE').map((s) => s.id));
         const kept = [...this.selectedIds()].filter((id) => stillFree.has(id));
         if (kept.length !== this.selectedIds().size) {
-          this.notice.set('Some seats you picked were taken by someone else and were removed from your selection.');
+          this.notice.set(
+            'Some seats you picked were taken by someone else and were removed from your selection.',
+          );
           this.selectedIds.set(new Set(kept));
         }
         this.seats.set(seats);

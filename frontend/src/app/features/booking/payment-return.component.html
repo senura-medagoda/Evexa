@@ -1,52 +1,53 @@
-<section class="mx-auto max-w-lg rounded-xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+<section class="card form-card text-center" aria-live="polite">
+  <span class="icon-block mx-auto mb-4">
+    <svg class="icon" aria-hidden="true">
+      <use
+        [attr.href]="state() === 'confirmed' ? 'evexa-icons.svg#check' : 'evexa-icons.svg#card'"
+      />
+    </svg>
+  </span>
+
   @switch (state()) {
     @case ('checking') {
-      <h1 class="text-2xl font-bold">Confirming your payment…</h1>
-      <p class="mt-3 text-slate-600">
-        We are waiting for PayHere to confirm. This usually takes a few seconds. Please do not close this page.
-      </p>
+      <h1 class="page-title">Confirming your payment</h1>
+      <p class="mt-3 text-muted">Waiting for PayHere to confirm. Please keep this page open.</p>
     }
     @case ('confirmed') {
-      <h1 class="text-2xl font-bold text-emerald-700">Payment received</h1>
-      <p class="mt-3 text-slate-600">Your booking is confirmed and your tickets are ready.</p>
+      <h1 class="page-title text-success">Payment received</h1>
+      <p class="mt-3 text-muted">Your booking is confirmed and your tickets are ready.</p>
       @if (bookingId !== null) {
-        <a [routerLink]="['/bookings', bookingId]"
-           class="mt-6 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
-        >View my tickets</a>
+        <a [routerLink]="['/bookings', bookingId]" class="btn-primary mt-5">View my tickets</a>
       }
     }
     @case ('failed') {
-      <h1 class="text-2xl font-bold text-red-700">Payment did not go through</h1>
-      <p class="mt-3 text-slate-600">
-        The booking is {{ booking()?.status?.toLowerCase() }}. No tickets were issued. You can pick your seats again.
+      <h1 class="page-title">Payment did not go through</h1>
+      <p class="mt-3 text-muted">
+        Your booking is {{ booking()?.status?.toLowerCase() }}. You can pick your seats again.
       </p>
-      <a routerLink="/events" class="mt-6 inline-block font-medium text-indigo-600 hover:underline">Back to events</a>
+      <a routerLink="/events" class="btn-secondary mt-5">Browse events</a>
     }
     @case ('timeout') {
-      <h1 class="text-2xl font-bold">Still waiting for confirmation</h1>
-      <p class="mt-3 text-slate-600">
-        PayHere has not confirmed the payment yet. If you were charged, your tickets will appear under My bookings
-        shortly.
+      <h1 class="page-title">Waiting for confirmation</h1>
+      <p class="mt-3 text-muted">
+        PayHere has not confirmed the payment yet. If you were charged, check My bookings for your
+        tickets.
       </p>
-      <div class="mt-6 flex justify-center gap-3">
-        <button type="button" (click)="checkAgain()"
-                class="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">Check again</button>
-        <a routerLink="/bookings" class="rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50">My bookings</a>
+      <div class="mt-5 flex flex-wrap justify-center gap-2">
+        <button type="button" class="btn-primary" (click)="checkAgain()">Check again</button>
+        <a routerLink="/bookings" class="btn-secondary">My bookings</a>
       </div>
     }
     @case ('cancelled') {
-      <h1 class="text-2xl font-bold">Payment cancelled</h1>
-      <p class="mt-3 text-slate-600">You left PayHere without paying. Your seats stay held until the timer runs out.</p>
+      <h1 class="page-title">Payment cancelled</h1>
+      <p class="mt-3 text-muted">Your seats stay held until the timer runs out.</p>
       @if (bookingId !== null) {
-        <a [routerLink]="['/checkout', bookingId]"
-           class="mt-6 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
-        >Try again</a>
+        <a [routerLink]="['/checkout', bookingId]" class="btn-primary mt-5">Return to checkout</a>
       }
     }
     @case ('unknown') {
-      <h1 class="text-2xl font-bold">Welcome back</h1>
-      <p class="mt-3 text-slate-600">We could not tell which booking you were paying for. Check My bookings.</p>
-      <a routerLink="/bookings" class="mt-6 inline-block font-medium text-indigo-600 hover:underline">My bookings</a>
+      <h1 class="page-title">Check your bookings</h1>
+      <p class="mt-3 text-muted">We couldn’t identify the booking from this payment session.</p>
+      <a routerLink="/bookings" class="btn-secondary mt-5">My bookings</a>
     }
   }
 </section>

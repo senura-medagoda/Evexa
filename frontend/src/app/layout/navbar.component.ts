@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 
 @Component({
@@ -10,6 +11,24 @@ import { AuthService } from '../core/services/auth.service';
 })
 export class NavbarComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly menuOpen = signal(false);
+
+  constructor() {
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.menuOpen.set(false);
+        }
+      });
+  }
+
+  protected closeMenu(toggle: HTMLButtonElement): void {
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+      toggle.focus();
+    }
+  }
 
   protected logout(): void {
     this.auth.logout();

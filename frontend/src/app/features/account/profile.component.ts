@@ -1,31 +1,32 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-profile',
-  imports: [DatePipe],
+  imports: [DatePipe, TitleCasePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto max-w-md rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-      <h1 class="text-2xl font-bold">My profile</h1>
+    <section class="card mx-auto max-w-2xl border-t-accent">
+      <h1 class="page-title">My profile</h1>
       @if (auth.user(); as user) {
-        <dl class="mt-6 space-y-3 text-sm">
+        <div class="mt-6 flex items-center gap-3">
+          <span class="icon-block"
+            ><svg class="icon" aria-hidden="true"><use href="evexa-icons.svg#user" /></svg
+          ></span>
           <div>
-            <dt class="font-medium text-slate-500">Name</dt>
-            <dd>{{ user.fullName }}</dd>
+            <p class="text-lg font-bold">{{ user.fullName }}</p>
+            <p class="text-sm text-muted">{{ user.role | titlecase }}</p>
+          </div>
+        </div>
+        <dl class="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+          <div>
+            <dt class="label text-muted">Email</dt>
+            <dd class="mt-1">{{ user.email }}</dd>
           </div>
           <div>
-            <dt class="font-medium text-slate-500">Email</dt>
-            <dd>{{ user.email }}</dd>
-          </div>
-          <div>
-            <dt class="font-medium text-slate-500">Role</dt>
-            <dd>{{ user.role }}</dd>
-          </div>
-          <div>
-            <dt class="font-medium text-slate-500">Member since</dt>
-            <dd>{{ user.createdAt | date: 'd MMM y' }}</dd>
+            <dt class="label text-muted">Member since</dt>
+            <dd class="mt-1">{{ user.createdAt | date: 'd MMM y' }}</dd>
           </div>
         </dl>
       }

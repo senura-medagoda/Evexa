@@ -1,58 +1,63 @@
-<section class="mx-auto max-w-md rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-  <h1 class="text-2xl font-bold">{{ portal.heading }}</h1>
-  <p class="mt-1 text-sm text-slate-600">{{ portal.intro }}</p>
+<div class="auth-layout" [class.auth-split]="portal.registerLink !== null">
+  <section class="card form-card">
+    <h1 class="page-title">{{ portal.heading }}</h1>
+    <p class="mt-2 text-muted">{{ portal.intro }}</p>
 
-  @if (notice(); as message) {
-    <p class="mt-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{{ message }}</p>
+    @if (notice(); as message) {
+      <p role="status" class="alert-ok mt-4">{{ message }}</p>
+    }
+    @if (errorMessage(); as message) {
+      <p role="alert" class="alert-error mt-4">{{ message }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="mt-5 grid gap-4" novalidate>
+      <div>
+        @let invalidEmail = form.controls.email.touched && form.controls.email.invalid;
+        <label for="email" class="label">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          class="field"
+          [attr.aria-invalid]="invalidEmail || null"
+          [attr.aria-describedby]="invalidEmail ? 'email-error' : null"
+        />
+        @if (invalidEmail) {
+          <p id="email-error" class="err" role="alert">Enter a valid email address.</p>
+        }
+      </div>
+
+      <div>
+        @let invalidPassword = form.controls.password.touched && form.controls.password.invalid;
+        <label for="password" class="label">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          class="field"
+          [attr.aria-invalid]="invalidPassword || null"
+          [attr.aria-describedby]="invalidPassword ? 'password-error' : null"
+        />
+        @if (invalidPassword) {
+          <p id="password-error" class="err" role="alert">Enter your password.</p>
+        }
+      </div>
+
+      <button type="submit" [disabled]="submitting()" class="btn-primary mt-1 w-full">
+        {{ submitting() ? 'Logging in…' : 'Log in' }}
+      </button>
+    </form>
+
+    @if (portal.registerLink; as registerLink) {
+      <p class="mt-5 border-t border-line pt-4 text-sm text-muted">
+        New here? <a [routerLink]="registerLink" class="text-link">{{ portal.registerText }}</a>
+      </p>
+    }
+  </section>
+
+  @if (portal.registerLink) {
+    <div class="auth-image" aria-hidden="true"></div>
   }
-  @if (errorMessage(); as message) {
-    <p role="alert" class="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-800">{{ message }}</p>
-  }
-
-  <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-4" novalidate>
-    <div>
-      <label for="email" class="block text-sm font-medium">Email</label>
-      <input
-        id="email"
-        type="email"
-        formControlName="email"
-        autocomplete="email"
-        class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none"
-      />
-      @if (form.controls.email.touched && form.controls.email.invalid) {
-        <p class="mt-1 text-sm text-red-600">Enter a valid email address.</p>
-      }
-    </div>
-
-    <div>
-      <label for="password" class="block text-sm font-medium">Password</label>
-      <input
-        id="password"
-        type="password"
-        formControlName="password"
-        autocomplete="current-password"
-        class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none"
-      />
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <p class="mt-1 text-sm text-red-600">Enter your password.</p>
-      }
-    </div>
-
-    <button
-      type="submit"
-      [disabled]="submitting()"
-      class="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-    >
-      {{ submitting() ? 'Logging in…' : 'Log in' }}
-    </button>
-  </form>
-
-  @if (portal.registerLink; as registerLink) {
-    <p class="mt-6 text-sm text-slate-600">
-      New here?
-      <a [routerLink]="registerLink" class="font-medium text-indigo-600 hover:underline">{{
-          portal.registerText
-        }}</a>
-    </p>
-  }
-</section>
+</div>

@@ -1,8 +1,10 @@
-<h1 class="text-3xl font-bold">Ticket check-in</h1>
+<h1 class="page-title">Ticket check-in</h1>
 
-@if (errorMessage(); as message) { <p role="alert" class="alert-error mt-4">{{ message }}</p> }
+@if (errorMessage(); as message) {
+  <p role="alert" class="alert-error mt-4">{{ message }}</p>
+}
 
-<section class="card mt-6">
+<section class="card mt-6 max-w-3xl">
   <label for="event" class="label">Event</label>
   <select id="event" class="field" (change)="onEventChange($event)">
     <option value="">{{ loadingEvents() ? 'Loading events…' : 'Choose an event' }}</option>
@@ -11,70 +13,104 @@
     }
   </select>
   @if (eventId() === null) {
-    <p class="mt-2 text-sm text-slate-600">Choose the event first. Tickets for other events are rejected.</p>
+    <p class="mt-2 text-sm text-muted">
+      Choose the event first. Tickets for other events are rejected.
+    </p>
   }
 </section>
 
-<div class="mt-6 grid gap-6 lg:grid-cols-2">
+<div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
   <section class="card">
-    <h2 class="text-lg font-semibold">Scan with camera</h2>
-    <div class="mt-3 overflow-hidden rounded-lg bg-slate-900" [class.hidden]="!cameraOn()">
+    <h2 class="section-title">Scan with camera</h2>
+    <div class="mt-3 overflow-hidden rounded-lg bg-canvas" [class.hidden]="!cameraOn()">
       <video #video class="w-full" playsinline muted></video>
     </div>
     <canvas #canvas class="hidden"></canvas>
 
-    @if (cameraError(); as message) { <p role="alert" class="alert-error mt-3">{{ message }}</p> }
+    @if (cameraError(); as message) {
+      <p role="alert" class="alert-error mt-3">{{ message }}</p>
+    }
 
     <div class="mt-3">
       @if (cameraOn()) {
         <button type="button" class="btn-secondary" (click)="stopCamera()">Stop camera</button>
-        <p class="mt-2 text-sm text-slate-600">Hold the ticket's QR code in front of the camera.</p>
+        <p class="mt-2 text-sm text-muted">Hold the ticket's QR code in front of the camera.</p>
       } @else {
-        <button type="button" class="btn-primary" [disabled]="eventId() === null" (click)="startCamera()">Start camera</button>
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="eventId() === null"
+          (click)="startCamera()"
+        >
+          Start camera
+        </button>
       }
     </div>
 
-    <form [formGroup]="manual" (ngSubmit)="submitManual()" class="mt-6 border-t border-slate-100 pt-4" novalidate>
+    <form
+      [formGroup]="manual"
+      (ngSubmit)="submitManual()"
+      class="mt-6 border-t border-line pt-4"
+      novalidate
+    >
       <label for="code" class="label">Or type the ticket code</label>
-      <div class="mt-1 flex gap-2">
-        <input id="code" type="text" formControlName="code" class="field mt-0 min-w-0 font-mono" autocomplete="off" />
-        <button type="submit" class="btn-primary whitespace-nowrap" [disabled]="eventId() === null || busy()">Check in</button>
+      <div class="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <input
+          id="code"
+          type="text"
+          formControlName="code"
+          class="control min-w-0 font-mono"
+          autocomplete="off"
+          [attr.aria-invalid]="
+            (manual.controls.code.touched && manual.controls.code.invalid) || null
+          "
+          [attr.aria-describedby]="
+            manual.controls.code.touched && manual.controls.code.invalid ? 'code-error' : null
+          "
+        />
+        <button
+          type="submit"
+          class="btn-primary whitespace-nowrap"
+          [disabled]="eventId() === null || busy()"
+        >
+          {{ busy() ? 'Checking…' : 'Check in' }}
+        </button>
       </div>
-      @if (manual.controls.code.touched && manual.controls.code.invalid) { <p class="err">Enter the code printed under the QR image.</p> }
+      @if (manual.controls.code.touched && manual.controls.code.invalid) {
+        <p id="code-error" class="err" role="alert">Enter the code printed under the QR image.</p>
+      }
     </form>
   </section>
 
   <section>
     @if (latest(); as r) {
-      <div
-        role="status"
-        class="rounded-xl p-6 text-center shadow-sm"
-        [class]="r.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'"
-      >
+      <div role="status" class="card text-center" [class]="r.ok ? 'scan-admit' : 'scan-reject'">
         @if (r.ok && r.ticket; as t) {
-          <p class="text-3xl font-bold">ADMIT</p>
-          <p class="mt-2 text-lg font-medium">{{ t.sectionName }} · Row {{ t.rowLabel }} · Seat {{ t.seatNumber }}</p>
+          <p class="section-title">Admit</p>
+          <p class="mt-2 text-lg font-medium">
+            {{ t.sectionName }} · Row {{ t.rowLabel }} · Seat {{ t.seatNumber }}
+          </p>
           <p class="text-sm">{{ t.categoryName }} · {{ t.eventTitle }}</p>
         } @else {
-          <p class="text-3xl font-bold">REJECTED</p>
+          <p class="section-title">Rejected</p>
           <p class="mt-2 text-lg">{{ r.message }}</p>
         }
         <p class="mt-2 font-mono text-xs opacity-70">{{ r.code }}</p>
       </div>
     } @else {
-      <div class="card text-center text-slate-500">Scan results appear here.</div>
+      <div class="card text-center text-muted">Scan results appear here.</div>
     }
 
     @if (history().length > 0) {
-      <h2 class="mt-6 text-sm font-semibold text-slate-600">Recent scans</h2>
-      <ul class="mt-2 divide-y divide-slate-200 rounded-xl bg-white text-sm shadow-sm ring-1 ring-slate-200">
+      <h2 class="mt-6 text-sm font-semibold text-muted">Recent scans</h2>
+      <ul class="mt-2 divide-y divide-line list-panel text-sm">
         @for (h of history(); track h.at.getTime()) {
-          <li class="flex items-center justify-between gap-2 px-4 py-2">
+          <li class="list-row">
             <span class="font-mono text-xs">{{ h.code }}</span>
-            <span [class]="h.ok ? 'font-medium text-emerald-700' : 'font-medium text-red-700'">
+            <span [class]="h.ok ? 'font-medium text-success' : 'font-medium text-danger'">
               {{ h.ok ? 'Admitted' : 'Rejected' }}
             </span>
-            <span class="text-xs text-slate-500">{{ h.at | date: 'h:mm:ss a' }}</span>
+            <span class="text-sm text-muted">{{ h.at | date: 'h:mm:ss a' }}</span>
           </li>
         }
       </ul>

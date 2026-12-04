@@ -84,7 +84,7 @@ pipeline {
         stage('Frontend: build image') {
             steps {
                 dir('frontend') {
-                    sh 'docker build -t ${FRONTEND_IMAGE}:${BUILD_NUMBER} -t ${FRONTEND_IMAGE}:latest .'
+                    sh 'docker build --pull --build-arg OS_UPDATE_STAMP=$(date +%F) -t ${FRONTEND_IMAGE}:${BUILD_NUMBER} -t ${FRONTEND_IMAGE}:latest .'
                 }
             }
         }

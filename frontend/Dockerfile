@@ -16,9 +16,10 @@ RUN npm run build
 
 # ---- runtime: static files served by nginx, running as a non-root user ----
 FROM nginxinc/nginx-unprivileged:stable-alpine
-# Apply any available OS security updates on top of the base image.
+# Changes every day, so Docker re-runs the update step instead of using a stale cached layer.
+ARG OS_UPDATE_STAMP=manual
 USER root
-RUN apk upgrade --no-cache
+RUN echo "OS update stamp: ${OS_UPDATE_STAMP}" && apk upgrade --no-cache
 USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html

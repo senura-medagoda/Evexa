@@ -49,11 +49,24 @@ services:
       EVEXA_BOOTSTRAP_ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-Evexa Admin}
       EVEXA_PAYHERE_MERCHANT_ID: ${PAYHERE_MERCHANT_ID:-not-configured}
       EVEXA_PAYHERE_MERCHANT_SECRET: ${PAYHERE_MERCHANT_SECRET:-not-configured}
-      EVEXA_PAYHERE_RETURN_URL: ${PAYHERE_RETURN_URL:-http://localhost:8080/dev/return.html}
-      EVEXA_PAYHERE_CANCEL_URL: ${PAYHERE_CANCEL_URL:-http://localhost:8080/dev/return.html}
+      EVEXA_PAYHERE_RETURN_URL: ${PAYHERE_RETURN_URL:-http://localhost:3000/payment/return}
+      EVEXA_PAYHERE_CANCEL_URL: ${PAYHERE_CANCEL_URL:-http://localhost:3000/payment/cancelled}
       EVEXA_PAYHERE_NOTIFY_URL: ${PAYHERE_NOTIFY_URL:-http://localhost:8080/api/v1/payments/payhere/notify}
     ports:
       - "8080:8080"
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+    image: evexa-frontend:local
+    container_name: evexa-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:8080"
 
 volumes:
   mysql_data:

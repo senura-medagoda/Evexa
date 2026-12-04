@@ -16,6 +16,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'evexa-backend'
         FRONTEND_IMAGE = 'evexa-frontend'
+        TRIVY_IMAGE = 'aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
         TESTCONTAINERS_HOST_OVERRIDE = 'host.docker.internal'
     }
 
@@ -113,16 +114,25 @@ pipeline {
         }
 
         stage('Image security scan') {
+            options {
+                timeout(time: 25, unit: 'MINUTES')
+            }
             steps {
-                // Reports HIGH and CRITICAL vulnerabilities. For now it only marks the build UNSTABLE
-                // (yellow), it does not fail it. We tighten this later.
+                // Reports fixable HIGH and CRITICAL vulnerabilities. For now it only marks the build
+                // UNSTABLE (yellow) and does not fail it. The trivy-cache volume keeps the databases
+                // between builds, so only the first run is slow. Secret scanning is off for speed.
                 catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
                     sh '''
+                        status=0
                         for img in ${IMAGE_NAME} ${FRONTEND_IMAGE}; do
-                            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-                                aquasec/trivy:latest image --severity HIGH,CRITICAL --no-progress \
-                                --exit-code 1 $img:${BUILD_NUMBER}
+                            docker run --rm \
+                                -v /var/run/docker.sock:/var/run/docker.sock \
+                                -v trivy-cache:/root/.cache/ \
+                                ${TRIVY_IMAGE} image --scanners vuln \
+                                --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+                                --timeout 20m --exit-code 1 $img:${BUILD_NUMBER} || status=1
                         done
+                        exit $status
                     '''
                 }
             }

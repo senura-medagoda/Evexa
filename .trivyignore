@@ -1,0 +1,12 @@
+# Accepted risk: nginx 1.30.6-r1 in the frontend image.
+# The fix (nginx 1.30.7-r0) is not yet in the base image or the Alpine repository.
+# None of these features are enabled in frontend/nginx.conf, which only serves plain HTTP on 8080
+# behind Caddy (HTTPS and HTTP/2 are handled by Caddy, not nginx).
+# Review date: 2027-01-05. Remove these lines as soon as the base image ships nginx 1.30.7.
+CVE-2026-113425 exp:2027-01-05
+CVE-2026-121810 exp:2027-01-05
+CVE-2026-123007 exp:2027-01-05
+CVE-2026-123633 exp:2027-01-05
+CVE-2026-118899 exp:2027-01-05
+# Resolver: only used to look up Docker's internal DNS (the backend container), never public DNS.
+CVE-2026-123634 exp:2027-01-05

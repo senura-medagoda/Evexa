@@ -112,25 +112,28 @@ pipeline {
                 }
             }
         }
-
         stage('Image security scan') {
             options {
                 timeout(time: 25, unit: 'MINUTES')
             }
             steps {
-                // Reports fixable HIGH and CRITICAL vulnerabilities. For now it only marks the build
-                // UNSTABLE (yellow) and does not fail it. The trivy-cache volume keeps the databases
-                // between builds, so only the first run is slow. Secret scanning is off for speed.
+                // Reports fixable HIGH and CRITICAL vulnerabilities. Accepted, time-limited exceptions
+                // are listed in .trivyignore (each one has an expiry date). A finding that is not on that
+                // list marks the build UNSTABLE (yellow). The trivy-cache volume keeps the databases.
                 catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
                     sh '''
                         status=0
                         for img in ${IMAGE_NAME} ${FRONTEND_IMAGE}; do
-                            docker run --rm \
+                            cid=$(docker create \
                                 -v /var/run/docker.sock:/var/run/docker.sock \
                                 -v trivy-cache:/root/.cache/ \
                                 ${TRIVY_IMAGE} image --scanners vuln \
                                 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-                                --timeout 20m --exit-code 1 $img:${BUILD_NUMBER} || status=1
+                                --timeout 20m --exit-code 1 \
+                                --ignorefile /.trivyignore $img:${BUILD_NUMBER})
+                            docker cp .trivyignore $cid:/.trivyignore
+                            docker start -a $cid || status=1
+                            docker rm $cid > /dev/null
                         done
                         exit $status
                     '''

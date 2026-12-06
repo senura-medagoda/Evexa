@@ -63,3 +63,10 @@ mysql-data/
 HELP.md
 
 backend/src/main/resources/application-local.properties
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

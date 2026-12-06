@@ -1,0 +1,23 @@
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+
+output "public_subnet_id" {
+  value = aws_subnet.public.id
+}
+
+output "private_subnet_ids" {
+  value = aws_subnet.private[*].id
+}
+
+output "web_security_group_id" {
+  value = aws_security_group.web.id
+}
+
+output "db_security_group_id" {
+  value = aws_security_group.db.id
+}
+
+output "web_instance_profile_name" {
+  value = aws_iam_instance_profile.web.name
+}

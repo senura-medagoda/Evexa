@@ -21,5 +21,12 @@ if [ ! -f /swapfile ]; then
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
+# The deployment files come from the repo's deploy/ folder. Terraform embeds them here.
 mkdir -p /opt/evexa
+echo '${compose_b64}' | base64 -d > /opt/evexa/docker-compose.yml
+echo '${caddy_b64}' | base64 -d > /opt/evexa/Caddyfile
+echo '${deploy_b64}' | base64 -d > /opt/evexa/deploy.sh
+sed -i 's/\r$//' /opt/evexa/docker-compose.yml /opt/evexa/Caddyfile /opt/evexa/deploy.sh
+chmod +x /opt/evexa/deploy.sh
+
 echo "bootstrap finished" > /opt/evexa/bootstrap.done

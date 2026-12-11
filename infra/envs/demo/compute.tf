@@ -27,7 +27,14 @@ resource "aws_instance" "web" {
   }
 
   # replace(...) turns Windows line endings into Linux ones, so the script runs on the server.
-  user_data                   = replace(file("${path.module}/user_data.sh"), "\r\n", "\n")
+  user_data = replace(
+    templatefile("${path.module}/user_data.sh", {
+      compose_b64 = filebase64("${path.module}/../../../deploy/docker-compose.yml")
+      caddy_b64   = filebase64("${path.module}/../../../deploy/Caddyfile")
+      deploy_b64  = filebase64("${path.module}/../../../deploy/deploy.sh")
+    }),
+    "\r\n", "\n"
+  )
   user_data_replace_on_change = true
 
   tags = { Name = "${local.name}-web" }

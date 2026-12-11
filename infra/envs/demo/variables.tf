@@ -51,3 +51,7 @@ variable "admin_email" {
   type        = string
   default     = "admin@evexa.local"
 }
+variable "alert_email" {
+  description = "Where alarm e-mails are sent."
+  type        = string
+}

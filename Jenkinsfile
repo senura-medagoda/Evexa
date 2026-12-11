@@ -135,7 +135,7 @@ pipeline {
                                 -v trivy-cache:/root/.cache/ \
                                 ${TRIVY_IMAGE} image --scanners vuln \
                                 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-                                --timeout 20m --exit-code 1 \
+                                --timeout 20m --exit-code 1 --skip-java-db-update \
                                 --ignorefile /.trivyignore $img:${BUILD_NUMBER})
                             docker cp .trivyignore $cid:/.trivyignore
                             docker start -a $cid || status=1
@@ -171,7 +171,12 @@ pipeline {
                                 echo "$name:$TAG already exists in ECR (tags are immutable), skipping the push"
                             else
                                 docker tag "$name:$BUILD_NUMBER" "$ECR_REGISTRY/$name:$TAG"
-                                docker push "$ECR_REGISTRY/$name:$TAG"
+                                for attempt in 1 2 3 4; do
+                                    if docker push "$ECR_REGISTRY/$name:$TAG"; then break; fi
+                                    if [ "$attempt" = "4" ]; then echo "Push failed 4 times"; exit 1; fi
+                                    echo "Push failed (attempt $attempt of 4), retrying in 20 seconds"
+                                    sleep 20
+                                done
                             fi
                         done
                     '''

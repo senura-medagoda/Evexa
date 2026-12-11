@@ -61,7 +61,7 @@ pipeline {
         stage('Build Docker image') {
             steps {
                 dir('backend') {
-                    sh 'docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
+                    sh 'docker build --pull -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
                 }
             }
         }

@@ -135,7 +135,7 @@ pipeline {
                                 -v trivy-cache:/root/.cache/ \
                                 ${TRIVY_IMAGE} image --scanners vuln \
                                 --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
-                                --timeout 20m --exit-code 1 \
+                                --timeout 20m --exit-code 1 --skip-java-db-update \
                                 --ignorefile /.trivyignore $img:${BUILD_NUMBER})
                             docker cp .trivyignore $cid:/.trivyignore
                             docker start -a $cid || status=1

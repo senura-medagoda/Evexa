@@ -19,8 +19,14 @@ RUN ./mvnw -B -ntp -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-# curl is used by the health check; a dedicated non-root user runs the app.
-RUN apt-get update \
+# The date changes every day, so Docker re-runs the OS update below instead of reusing an old cached layer.
+ARG OS_UPDATE_STAMP=manual
+
+# Apply the newest OS security updates, install curl (used by the health check),
+# and create a dedicated non-root user that runs the app.
+RUN echo "OS update stamp: ${OS_UPDATE_STAMP}" \
+ && apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends curl \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system evexa \

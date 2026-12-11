@@ -61,7 +61,8 @@ pipeline {
         stage('Build Docker image') {
             steps {
                 dir('backend') {
-                    sh 'docker build --pull -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
+                    // CHANGED: --build-arg OS_UPDATE_STAMP makes Docker re-run the OS security update each day
+                    sh 'docker build --pull --build-arg OS_UPDATE_STAMP=$(date +%F) -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .'
                 }
             }
         }

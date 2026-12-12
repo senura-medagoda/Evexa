@@ -64,7 +64,7 @@ flowchart LR
 
 ## Run it locally
 
-You need Docker Desktop. The Compose file reads `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD` from a `.env` file in the repository root. <<CHECK: add a `.env.example` if you have one and mention it here>>
+You need Docker Desktop. The Compose file reads `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD` from a `.env` file in the repository root.
 
 ```
 # the whole system (database + backend + frontend)
@@ -205,7 +205,7 @@ flowchart LR
 | **Bad release.** A backend image that starts but never becomes healthy was deployed on purpose. | Detected after about 2 minutes, previous version restored automatically in about 45 seconds. Total outage about 3 minutes. Testing it also exposed a bug in my first deploy script (`set -e` ended it before the rollback ran), which I fixed. |
 | **Database recovery.** A snapshot was restored into a second private instance. | Snapshot 3.3 minutes, restore 9.3 minutes. Migration history and row counts matched production. The test instance was then deleted. |
 | **Server replacement.** The web server was destroyed and recreated by Terraform and redeployed. | About 8 minutes end to end, with no manual file copying. |
-| **Full rebuild from nothing.** | <<FILL: minutes, measured in the timed rebuild>> |
+| **Full rebuild from nothing.** |  |
 | **Alerting.** An alarm was forced into the ALARM state. | The e-mail arrived within a minute. |
 
 ![Rollback output](docs/images/rollback.png)
@@ -236,7 +236,7 @@ Approve the new hostname in the PayHere sandbox, then run a Jenkins build (or `s
 
 ## Cost
 
-The environment is built for demonstrations. The estimated running cost is about **$1.2 per day** (EC2, RDS, public IP). Measured spend for the build and test period: <<FILL: from Billing, Cost Explorer>>. Cost-saving decisions: no NAT gateway, no load balancer, a single small database, one free hostname, and a destroyable environment layer.
+The environment is built for demonstrations. The estimated running cost is about **$1.2 per day** (EC2, RDS, public IP). Measured spend for the build and test period: Measured spend for the build and test period (about 5 days with the full environment running): $5.89, mostly RDS and EC2.. Cost-saving decisions: no NAT gateway, no load balancer, a single small database, one free hostname, and a destroyable environment layer.
 
 ## Known limitations and next steps
 

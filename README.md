@@ -1,11 +1,117 @@
-# Evexa on AWS: infrastructure, CI/CD and operations
+# Evexa: event ticketing and seat reservation
 
-Evexa is an event ticketing and seat reservation platform (Spring Boot, Angular, MySQL, PayHere-payments, QR check-in).
-This document describes how it is deployed on AWS, how a commit reaches production, and how the setup was tested.
+Evexa lets organizers publish events, customers pick exact seats and pay online, and venue staff check tickets in by scanning QR codes. It is a full-stack application deployed on AWS with infrastructure as code and an automated delivery pipeline.
 
-**Live demo:** <<FILL: Render demo link>> (the AWS environment is created for demonstrations and destroyed afterwards to save cost; see [Cost](#cost)).
+**Live demo:** <<https://35-154-19-191.sslip.io/>>
+(The AWS environment is created for demonstrations and destroyed afterwards to save cost. See [Cost](#cost).)
 
-![The deployed site over HTTPS](images/site.png)
+![Evexa home page](docs/images/home.png)
+
+## Contents
+
+[Features](#features) · [Tech stack](#tech-stack) · [Screenshots](#screenshots) · [Run it locally](#run-it-locally) · [Configuration](#configuration) · [Testing](#testing) · [AWS architecture](#aws-architecture) · [CI/CD pipeline](#cicd-pipeline) · [Security](#security-measures) · [Tested scenarios](#tested-scenarios) · [Runbook](#runbook) · [Cost](#cost) · [Limitations](#known-limitations-and-next-steps) · [Repository map](#repository-map)
+
+## Features
+
+| Role | What they can do |
+|---|---|
+| **Customer** | Browse and search events, choose exact seats on a seat map, hold them while checking out, pay through PayHere, and receive a QR-code ticket |
+| **Organizer** | Create and manage their own events and publish them |
+| **Staff** | Scan ticket QR codes with a phone camera. Each ticket is accepted once, and a second scan is rejected |
+| **Admin** | Manage user accounts and roles |
+
+Behind the screens:
+- JWT authentication with role-based access control (customer, organizer, staff, admin).
+- Seats are held for a customer during checkout and released if payment is abandoned, so two people can't buy the same seat.
+- Payments use PayHere. The booking is confirmed by PayHere's server-to-server notification, not by the browser returning, and the notification is verified with a signature check.
+- Database schema changes are versioned with Flyway.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 4, Spring Security (JWT), Flyway, MySQL |
+| Frontend | Angular 22 (standalone components, signals, lazy routes), Tailwind CSS 4 |
+| Payments | PayHere (sandbox) |
+| Containers | Docker multi-stage builds, nginx (non-root), Docker Compose |
+| CI/CD | Jenkins, Trivy, Amazon ECR, AWS Systems Manager |
+| Cloud | AWS: VPC, EC2, RDS, ECR, SSM Parameter Store, CloudWatch, SNS, IAM |
+| Infrastructure as code | Terraform with an S3 remote backend |
+| Testing | JUnit and Testcontainers (backend), Vitest (frontend) |
+
+```mermaid
+flowchart LR
+  Browser["Browser"] --> Nginx["nginx<br/>serves Angular, proxies /api"]
+  Nginx --> API["Spring Boot REST API"]
+  API --> DB[("MySQL")]
+  PayHere["PayHere"] -->|"server-to-server notify"| API
+  API -.->|"signed checkout request"| PayHere
+```
+
+## Screenshots
+
+| Browse events | Pick seats |
+|---|---|
+| ![Event list](docs/images/home.png) | ![Seat picker](docs/images/event-detail.png) |
+
+| Customer ticket with QR code | Staff scanner |
+|---|---|
+| ![Ticket](docs/images/ticket-qr.png) | ![Scanner](docs/images/staff-scanner.png) |
+
+| Organizer | Admin | Mobile |
+|---|---|---|
+| ![Organizer](docs/images/organizer.png) | ![Admin](docs/images/admin-users.png) | ![Mobile](docs/images/mobile.png) |
+
+## Run it locally
+
+You need Docker Desktop. The Compose file reads `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD` from a `.env` file in the repository root. <<CHECK: add a `.env.example` if you have one and mention it here>>
+
+```
+# the whole system (database + backend + frontend)
+docker compose --profile app up --build
+```
+
+Then open `http://localhost:3000`. The API listens on `http://localhost:8080`.
+
+For development, run only the database in Docker and the apps on your machine:
+```
+docker compose up -d mysql
+cd backend  && ./mvnw spring-boot:run        # use the dev profile
+cd frontend && npm install && npm start       # http://localhost:4200
+```
+
+PayHere must be able to call your machine to confirm payments, so locally you need a public tunnel (for example an ngrok static domain) and the sandbox merchant credentials in your environment.
+
+## Configuration
+
+The `prod` profile has **no default values** for secrets, so the application refuses to start unless they are provided.
+
+| Variable | Purpose |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` in production |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection |
+| `JWT_SECRET` | Token signing key |
+| `CORS_ALLOWED_ORIGINS` | Allowed browser origins |
+| `EVEXA_BOOTSTRAP_ADMIN_ENABLED`, `_EMAIL`, `_PASSWORD`, `_FULL_NAME` | Creates the first admin at startup |
+| `EVEXA_PAYHERE_MERCHANT_ID`, `_MERCHANT_SECRET` | PayHere credentials |
+| `EVEXA_PAYHERE_RETURN_URL`, `_CANCEL_URL`, `_NOTIFY_URL` | PayHere redirect and callback URLs |
+
+On AWS none of these are stored in files. See [Security](#security-measures).
+
+## Testing
+
+```
+cd backend  && ./mvnw verify          # 124 tests: unit and integration (Testcontainers) with coverage
+cd frontend && npm test               # 24 tests (Vitest)
+```
+
+Both suites run in CI on every commit. The frontend tests run inside the Docker build, so a failing test also stops the image from being built.
+
+---
+
+# Deployment on AWS
+
+![The deployed site over HTTPS](docs/images/site.png)
 
 ## What this demonstrates
 
@@ -14,7 +120,7 @@ This document describes how it is deployed on AWS, how a commit reaches producti
 - There is no SSH and no open database. The server is managed through AWS Systems Manager, and secrets never appear in code, images or logs.
 - Recovery was tested, not assumed: rollback, snapshot restore, alarm delivery and a full server replacement.
 
-## Architecture
+## AWS architecture
 
 ```mermaid
 flowchart LR
@@ -64,7 +170,7 @@ flowchart LR
   Health -->|no| Rollback["Automatic rollback<br/>to previous tag"]
 ```
 
-![Jenkins stage view](images/jenkins-stages.png)
+![Jenkins stage view](docs/images/jenkins-stages.png)
 
 - **Tags are commit ids and immutable.** Every running container maps to an exact commit, and rolling back means redeploying an earlier tag.
 - **The scan is a quality gate.** A HIGH or CRITICAL finding with an available fix marks the stage yellow. Accepted exceptions live in `.trivyignore`, and each has an expiry date and a written reason. Final state: backend app 0 findings, frontend 0.
@@ -84,6 +190,14 @@ flowchart LR
 | Supply chain | ECR tag immutability, scan on push, Trivy in CI with a digest-pinned scanner image. |
 | State | S3 bucket with versioning, encryption, public access blocked, TLS-only policy and native state locking. |
 
+| Database is private | Only 80 and 443 are open |
+|---|---|
+| ![RDS not publicly accessible](docs/images/rds-private.png) | ![Security group rules](docs/images/security-group.png) |
+
+| Secrets are encrypted | Images are scanned on push |
+|---|---|
+| ![Parameter Store](docs/images/parameters.png) | ![ECR scan](docs/images/ecr-scan.png) |
+
 ## Tested scenarios
 
 | Scenario | Result |
@@ -94,18 +208,8 @@ flowchart LR
 | **Full rebuild from nothing.** | <<FILL: minutes, measured in the timed rebuild>> |
 | **Alerting.** An alarm was forced into the ALARM state. | The e-mail arrived within a minute. |
 
-![Rollback output](images/rollback.png)
-![Alarm e-mail](images/alarm-email.png)
-
-## Repository map
-
-| Path | Purpose |
-|---|---|
-| `infra/bootstrap/` | Permanent foundation: Terraform state bucket and the two ECR repositories |
-| `infra/envs/demo/` | Destroyable environment: network, security groups, IAM, RDS, EC2, secrets, monitoring, CI user |
-| `deploy/` | Production Compose file, Caddyfile and `deploy.sh` (copied onto the server at first boot) |
-| `Jenkinsfile`, `ci/` | Pipeline definition and helpers |
-| `.trivyignore` | Time-limited, justified security exceptions |
+![Rollback output](docs/images/rollback.png)
+![Alarm e-mail](docs/images/alarm-email.png)
 
 ## Runbook
 
@@ -141,4 +245,21 @@ The environment is built for demonstrations. The estimated running cost is about
 - **Jenkins runs on a laptop** and polls Git. A hosted CI server with a webhook would be faster and always on.
 - **A finding doesn't block the deploy.** A scan finding makes the build yellow rather than failing it. Failing closed is the next hardening step.
 - **A free `sslip.io` name** instead of an owned domain with Route 53.
-- **Not done yet:** event approval workflow, admin event management, refund flow (needs PayHere business credentials) and image upload.
+- **Not done yet:** an approval step before organizer events go live, admin event management, the refund flow (needs PayHere business credentials) and image upload (posters are a URL field for now).
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `backend/` | Spring Boot API, Flyway migrations, tests, Dockerfile |
+| `frontend/` | Angular application, nginx config, Dockerfile |
+| `docker-compose.yml` | Local development stack |
+| `deploy/` | Production Compose file, Caddyfile and `deploy.sh` (copied onto the server at first boot) |
+| `infra/bootstrap/` | Permanent foundation: Terraform state bucket and the two ECR repositories |
+| `infra/envs/demo/` | Destroyable environment: network, security groups, IAM, RDS, EC2, secrets, monitoring, CI user |
+| `Jenkinsfile`, `ci/` | Pipeline definition and helpers |
+| `.trivyignore` | Time-limited, justified security exceptions |
+
+---
+
+Built by **Senura Medagoda** · [senuramedagoda.me](https://senuramedagoda.me)

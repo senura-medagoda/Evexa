@@ -64,9 +64,9 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 echo ">> Deploying tag $TAG"
 write_env "$TAG"
 docker compose pull
-docker compose up -d --remove-orphans
 
-if wait_healthy; then
+# "compose up" itself fails when a container turns unhealthy, so it is part of the check, not a separate step.
+if docker compose up -d --remove-orphans && wait_healthy; then
   echo "$TAG" > current_tag
   docker image prune -af --filter "until=24h" >/dev/null || true
   echo ">> SUCCESS: $TAG is live at https://$PUBLIC_HOSTNAME"
@@ -80,5 +80,10 @@ if [ -n "$PREVIOUS_TAG" ] && [ "$PREVIOUS_TAG" != "$TAG" ]; then
   write_env "$PREVIOUS_TAG"
   docker compose pull
   docker compose up -d --remove-orphans
+  if wait_healthy; then
+    echo ">> ROLLED BACK: $PREVIOUS_TAG is live again at https://$PUBLIC_HOSTNAME"
+  else
+    echo ">> WARNING: the rollback to $PREVIOUS_TAG is not healthy either"
+  fi
 fi
 exit 1
